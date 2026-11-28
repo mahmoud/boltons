@@ -723,6 +723,38 @@ def test_windowed_filled():
 
     assert list(windowed_iter(range(4), 3)) == [(0, 1, 2), (1, 2, 3)]
     assert list(windowed_iter(range(4), 3, fill=None)) == [(0, 1, 2), (1, 2, 3), (2, 3, None), (3, None, None)]
+
+
+def test_windowed_filled_stops_advancing_after_exhaustion(monkeypatch):
+    import boltons.iterutils as iterutils
+
+    original_tee = iterutils.itertools.tee
+    next_calls = 0
+
+    class CountingIterator:
+        def __init__(self, iterator):
+            self.iterator = iterator
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            nonlocal next_calls
+            next_calls += 1
+            return next(self.iterator)
+
+    def counting_tee(src, size):
+        return [CountingIterator(t) for t in original_tee(src, size)]
+
+    monkeypatch.setattr(iterutils.itertools, 'tee', counting_tee)
+
+    assert iterutils.windowed([], 100, fill=None) == []
+    assert next_calls <= 2 * 100
+
+    next_calls = 0
+    windows = iterutils.windowed([1, 2], 100, fill=None)
+    assert windows == [(1, 2) + (None,) * 98, (2,) + (None,) * 99]
+    assert next_calls <= 4 * 100
 # Tests for partition
 
 def test_partition_default():

@@ -546,7 +546,7 @@ def windowed_iter(src, size, fill=_UNSET):
             try:
                 next(t)
             except StopIteration:
-                continue
+                break
     return zip_longest(*tees, fillvalue=fill)
 
 
