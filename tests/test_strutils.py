@@ -1,5 +1,6 @@
 import re
 import uuid
+from fractions import Fraction
 from unittest import TestCase
 
 import pytest
@@ -305,6 +306,32 @@ def test_bytes2human():
     for bad in (float('nan'), float('inf'), float('-inf')):
         with pytest.raises(ValueError):
             b2h(bad)
+
+
+@pytest.mark.parametrize('nbytes', [2 ** 1024, 2 ** 1030 + 2 ** 1001,
+                                  10 ** 320, 2 ** 1100],
+                         ids=['binary-boundary', 'rounded', 'decimal', 'large-Y'])
+@pytest.mark.parametrize('sign', [1, -1])
+@pytest.mark.parametrize('ndigits', [0, 2, 5])
+def test_bytes2human_large_integers(nbytes, sign, ndigits):
+    count = sign * nbytes
+    scaled = float(Fraction(count, 1024 ** 8))
+    expected = format(scaled, '.%df' % ndigits) + 'Y'
+    assert strutils.bytes2human(count, ndigits) == expected
+
+
+def test_bytes2human_unrepresentable_yottabytes():
+    with pytest.raises(OverflowError):
+        strutils.bytes2human(2 ** 1200)
+
+
+def test_bytes2human_custom_float_overflow():
+    class CustomCount(int):
+        def __float__(self):
+            raise OverflowError('custom conversion')
+
+    with pytest.raises(OverflowError, match='custom conversion'):
+        strutils.bytes2human(CustomCount(1024))
 
 
 def test_singularize_double_s():

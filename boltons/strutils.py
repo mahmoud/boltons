@@ -557,6 +557,9 @@ def bytes2human(nbytes, ndigits=0):
     *ndigits* to control how many digits after the decimal point
     should be shown (default ``0``).
 
+    Large integer counts are scaled before conversion when needed to
+    keep a finite value in the selected unit.
+
     >>> bytes2human(128991)
     '126K'
     >>> bytes2human(100001221)
@@ -573,9 +576,21 @@ def bytes2human(nbytes, ndigits=0):
     abs_bytes = abs(nbytes)
     # pick the unit after rounding, so e.g. 1023.99K displays as 1M
     for (size, symbol), (next_size, next_symbol) in _SIZE_RANGES:
-        if round(abs_bytes / size, ndigits) < 1024:
+        try:
+            rounded = round(abs_bytes / size, ndigits)
+        except OverflowError:
+            if type(nbytes) is not int:
+                raise
+            # An integer may overflow in a small unit but fit in a larger one.
+            continue
+        if rounded < 1024:
             break
-    hnbytes = float(nbytes) / size
+    try:
+        hnbytes = float(nbytes) / size
+    except OverflowError:
+        if type(nbytes) is not int:
+            raise
+        hnbytes = nbytes / size
     return '{hnbytes:.{ndigits}f}{symbol}'.format(hnbytes=hnbytes,
                                                   ndigits=ndigits,
                                                   symbol=symbol)
