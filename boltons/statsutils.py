@@ -131,6 +131,14 @@ from math import floor, ceil
 from collections import Counter
 
 
+def _is_empty(data):
+    try:
+        return len(data) == 0
+    except TypeError:
+        # Retain the existing behavior for unsized iterables.
+        return not data
+
+
 class _StatsProperty:
     def __init__(self, name, func):
         self.name = name
@@ -144,7 +152,7 @@ class _StatsProperty:
     def __get__(self, obj, objtype=None):
         if obj is None:
             return self
-        if not obj.data:
+        if _is_empty(obj.data):
             return obj.default
         try:
             return getattr(obj, self.internal_name)
@@ -166,7 +174,8 @@ class Stats:
             ``float('nan')`` is appropriate for stricter applications.
         use_copy (bool): By default Stats objects copy the initial
             data into a new list to avoid issues with
-            modifications. Pass ``False`` to disable this behavior.
+            modifications. Pass ``False`` to retain a sized collection,
+            including array-like data without a boolean truth value.
         is_sorted (bool): Presorted data can skip an extra sorting
             step for a little speed boost. Defaults to False.
 
@@ -510,7 +519,7 @@ class Stats:
         q = float(q)
         if not 0.0 <= q <= 1.0:
             raise ValueError('expected q between 0.0 and 1.0, not %r' % q)
-        elif not self.data:
+        elif _is_empty(self.data):
             return self.default
         return self._get_quantile(self._get_sorted_data(), q)
 
@@ -563,7 +572,7 @@ class Stats:
         return [(v - m) ** power for v in self.data]
 
     def _get_bin_bounds(self, count=None, with_max=False):
-        if not self.data:
+        if _is_empty(self.data):
             return [0.0]  # TODO: raise?
 
         data = self.data

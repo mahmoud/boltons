@@ -1,5 +1,55 @@
 from boltons.statsutils import Stats, mode
 
+import pytest
+
+
+class _TruthlessList(list):
+    def __bool__(self):
+        raise ValueError('ambiguous truth value')
+
+
+class _FalseList(list):
+    def __bool__(self):
+        return False
+
+
+@pytest.mark.parametrize('data_type', [_TruthlessList, _FalseList])
+@pytest.mark.parametrize('data', [[], [0.0], [1.0, 2.0, 3.0], [3, 1, 2, 2]])
+@pytest.mark.parametrize('use_copy', [False, True])
+@pytest.mark.parametrize('operation', ['describe', 'quantile', 'histogram'])
+def test_stats_sized_data_without_truth_testing(data_type, data, use_copy, operation):
+    wrapped = data_type(data)
+    actual = Stats(wrapped, use_copy=use_copy, default=-999)
+    expected = Stats(data, default=-999)
+    if not use_copy:
+        assert actual.data is wrapped
+    if operation == 'describe':
+        assert actual.describe() == expected.describe()
+    elif operation == 'quantile':
+        assert actual.get_quantile(0.5) == expected.get_quantile(0.5)
+    else:
+        assert actual.get_histogram_counts() == expected.get_histogram_counts()
+
+
+def test_stats_truthless_data_can_be_updated():
+    data = _TruthlessList()
+    stats = Stats(data, use_copy=False)
+    assert stats.mean == 0.0
+    data.append(3)
+    assert stats.mean == 3.0
+    data.append(5)
+    stats.clear_cache()
+    assert stats.mean == 4.0
+
+
+@pytest.mark.parametrize('operation', ['mode', 'min', 'max', 'quantile'])
+def test_stats_unsized_no_copy_compatibility(operation):
+    stats = Stats(iter([3, 1, 2, 2]), use_copy=False)
+    if operation == 'quantile':
+        assert stats.get_quantile(0.5) == 2
+    else:
+        assert getattr(stats, operation) == {'mode': 2, 'min': 1, 'max': 3}[operation]
+
 
 def test_stats_basic():
     da = Stats(range(20))
