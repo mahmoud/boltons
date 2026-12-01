@@ -187,7 +187,8 @@ def parse_timedelta(text):
     Raises:
         ValueError: on parse failure. Empty or whitespace-only text
             returns a zero timedelta; other text without a recognized
-            value and unit raises.
+            value and unit raises, as do values outside the range of
+            :class:`datetime.timedelta`.
 
     >>> parse_td('1d 2h 3.5m 0s') == timedelta(days=1, seconds=7410)
     True
@@ -218,7 +219,10 @@ def parse_timedelta(text):
         td_kwargs[unit_key] = value
     if not td_kwargs and text.strip():
         raise ValueError('no time value and unit found in %r' % (text,))
-    return timedelta(**td_kwargs)
+    try:
+        return timedelta(**td_kwargs)
+    except OverflowError as exc:
+        raise ValueError('time value out of range in %r' % (text,)) from exc
 
 
 parse_td = parse_timedelta  # legacy alias
