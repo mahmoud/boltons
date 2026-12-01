@@ -113,6 +113,26 @@ def test_parse_timedelta_rejects_garbage():
     assert parse_timedelta('  ') == timedelta(0)
 
 
+@pytest.mark.parametrize('text', [
+    '1e9d', '-1e9d', '1e400 d', '-1e400 d',
+    '99999999999 weeks', '999999999d 24h', '-999999999d -24h',
+])
+def test_parse_timedelta_rejects_out_of_range(text):
+    with pytest.raises(ValueError, match='time value out of range') as exc:
+        parse_timedelta(text)
+    assert repr(text) in str(exc.value)
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('999999999d', timedelta(days=999999999)),
+    ('-999999999d', timedelta(days=-999999999)),
+    ('1d 2h', timedelta(days=1, hours=2)),
+    ('-1.5 weeks 3m 20s', timedelta(days=-11, seconds=43400)),
+])
+def test_parse_timedelta_representable_values(text, expected):
+    assert parse_timedelta(text) == expected
+
+
 def test_daterange_month_step_clamps_day():
     # issue #500: stepping by months from the 31st clamps to month end
     res = list(daterange(date(2020, 1, 31), date(2020, 4, 1), step=(0, 1, 0)))
