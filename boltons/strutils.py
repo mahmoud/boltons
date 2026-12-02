@@ -355,7 +355,7 @@ def a10n(string):
     """
     if len(string) < 3:
         return string
-    return f'{string[0]}{len(string[1:-1])}{string[-1]}'
+    return f'{string[0]}{len(string) - 2}{string[-1]}'
 
 
 # Based on https://en.wikipedia.org/wiki/ANSI_escape_code#Escape_sequences
