@@ -311,7 +311,7 @@ class IndexedSet(MutableSet):
     def _as_container(self, other):
         # membership-safe view of other: one-shot iterators would be
         # consumed by repeated ``in`` checks, and lists are O(n) lookups
-        if isinstance(other, (set, frozenset, IndexedSet, dict)):
+        if isinstance(other, (set, frozenset, IndexedSet, dict, _ComplementSet)):
             return other
         return self.from_iterable(other)
 

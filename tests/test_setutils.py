@@ -365,6 +365,20 @@ def test_iset_multi_arg_updates():
     assert list(iset) == [2]
 
 
+def test_indexed_set_complement_operand():
+    values = IndexedSet([3, 1, 2])
+    outside = complement({1})
+    assert list(values.intersection(outside)) == [3, 2]
+    assert list(values.iter_intersection(outside, iter([2, 3]))) == [3, 2]
+    assert list(values.difference(outside)) == [1]
+    assert list(values.iter_difference(outside)) == [1]
+    kept = IndexedSet(values)
+    kept.intersection_update(outside)
+    assert list(kept) == [3, 2]
+    values.difference_update(outside)
+    assert list(values) == [1]
+
+
 def test_iset_iterator_operands():
     iset = IndexedSet([1, 2, 3, 4])
     assert list(iset.intersection(iter([2, 3, 5]))) == [2, 3]
