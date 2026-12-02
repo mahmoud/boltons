@@ -640,10 +640,9 @@ class cachedproperty:
 
 class ThresholdCounter:
     """A **bounded** dict-like Mapping from keys to counts. The
-    ThresholdCounter automatically compacts after every (1 /
-    *threshold*) additions, maintaining exact counts for any keys
-    whose count represents at least a *threshold* ratio of the total
-    data. In other words, if a particular key is not present in the
+    ThresholdCounter automatically compacts after every
+    ``ceil(1 / threshold)`` additions, retaining approximate counts for frequent
+    keys. If a particular key is not present in the
     ThresholdCounter, its count represents less than *threshold* of
     the total data.
 
@@ -659,6 +658,19 @@ class ThresholdCounter:
     True
     >>> len(list(tc.elements()))
     11
+
+    Stored counts can omit earlier occurrences of a key that was
+    discarded and later reintroduced, even if the key is now frequent:
+
+    >>> stream = ['a'] + list(range(9)) + ['a'] * 20
+    >>> tc = ThresholdCounter(threshold=0.1)
+    >>> tc.update(stream)
+    >>> len(stream), stream.count('a'), tc['a']
+    (30, 21, 20)
+
+    Here ``'a'`` represents 70% of the stream, above the 10% threshold,
+    but its first occurrence was discarded. Use
+    :class:`collections.Counter` when exact counts are required.
 
     As you can see above, the API is kept similar to
     :class:`collections.Counter`. The most notable feature omissions
@@ -717,7 +729,7 @@ class ThresholdCounter:
 
     def elements(self):
         """Return an iterator of all the common elements tracked by the
-        counter. Yields each key as many times as it has been seen.
+        counter. Yields each key according to its stored approximate count.
         """
         repeaters = itertools.starmap(itertools.repeat, self.iteritems())
         return itertools.chain.from_iterable(repeaters)
