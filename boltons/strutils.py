@@ -36,7 +36,6 @@ provided by ``strutils``.
 
 
 import builtins
-import collections
 import math
 import re
 import string
@@ -939,75 +938,25 @@ def format_int_list(int_list, delim=',', range_delim='-', delim_space=False):
     '1,3,5-8,10-11,15'
 
     """
+    numbers = iter(sorted(int_list))
+    try:
+        start = end = next(numbers)
+    except StopIteration:
+        return ''
+
     output = []
-    contig_range = collections.deque()
+    for number in numbers:
+        if number == end:
+            continue
+        if number == end + 1:
+            end = number
+            continue
+        output.append(f'{start:d}' if start == end else f'{start:d}{range_delim}{end:d}')
+        start = end = number
 
-    for x in sorted(int_list):
-
-        # Handle current (and first) value.
-        if len(contig_range) < 1:
-            contig_range.append(x)
-
-        # Handle current value, given multiple previous values are contiguous.
-        elif len(contig_range) > 1:
-            delta = x - contig_range[-1]
-
-            # Current value is contiguous.
-            if delta == 1:
-                contig_range.append(x)
-
-            # Current value is non-contiguous.
-            elif delta > 1:
-                range_substr = '{:d}{}{:d}'.format(min(contig_range),
-                                                      range_delim,
-                                                      max(contig_range))
-                output.append(range_substr)
-                contig_range.clear()
-                contig_range.append(x)
-
-            # Current value repeated.
-            else:
-                continue
-
-        # Handle current value, given no previous contiguous integers
-        else:
-            delta = x - contig_range[0]
-
-            # Current value is contiguous.
-            if delta == 1:
-                contig_range.append(x)
-
-            # Current value is non-contiguous.
-            elif delta > 1:
-                output.append(f'{contig_range.popleft():d}')
-                contig_range.append(x)
-
-            # Current value repeated.
-            else:
-                continue
-
-    # Handle the last value.
-    else:
-
-        # Last value is non-contiguous.
-        if len(contig_range) == 1:
-            output.append(f'{contig_range.popleft():d}')
-            contig_range.clear()
-
-        # Last value is part of contiguous range.
-        elif len(contig_range) > 1:
-            range_substr = '{:d}{}{:d}'.format(min(contig_range),
-                                                  range_delim,
-                                                  max(contig_range))
-            output.append(range_substr)
-            contig_range.clear()
-
-    if delim_space:
-        output_str = (delim+' ').join(output)
-    else:
-        output_str = delim.join(output)
-
-    return output_str
+    output.append(f'{start:d}' if start == end else f'{start:d}{range_delim}{end:d}')
+    separator = delim + ' ' if delim_space else delim
+    return separator.join(output)
 
 
 def complement_int_list(
