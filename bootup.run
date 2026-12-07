@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")"
+export PYTHONPATH="$PWD"
+exec python3 - <<'PY'
+import json
+
+from boltons.iterutils import remap
+
+record = {
+    "name": "Ada",
+    "address": {"city": "London", "line2": None},
+    "tags": ["new", None, "reader"],
+    "unused": None,
+}
+cleaned = remap(record, visit=lambda path, key, value: value is not None)
+print(json.dumps(cleaned, indent=2))
+PY
