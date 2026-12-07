@@ -80,6 +80,10 @@ independent, and can be copied directly into a project. See the
 [boltons_pypi]: https://pypi.python.org/pypi/boltons
 [integration]: https://boltons.readthedocs.org/en/latest/architecture.html#integration
 
+Run the environment profile example now, within your browser:
+
+[![Run now on env.now](https://env.now/badges/run-now.svg)](https://env.now/bash+python/gh/mahmoud/boltons?entrypoint=boltons/ecoutils.py)
+
 ## Third-party packages
 
 The majority of boltons strive to be "good enough" for a wide range of
