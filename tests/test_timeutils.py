@@ -146,6 +146,57 @@ def test_daterange_wrong_direction():
                           step=(0, -1, 0))) == []
 
 
+@pytest.mark.parametrize('direction', [1, -1])
+@pytest.mark.parametrize('step_kind', ['int', 'timedelta', 'tuple'])
+@pytest.mark.parametrize('inclusive', [False, True])
+@pytest.mark.parametrize('offset', [1, 3])
+def test_daterange_finite_day_step_overflows(direction, step_kind, inclusive, offset):
+    boundary = date.max if direction > 0 else date.min
+    start = boundary - timedelta(days=direction * offset)
+    step = direction * 2
+    if step_kind == 'timedelta':
+        step = timedelta(days=step)
+    elif step_kind == 'tuple':
+        step = (0, 0, step)
+    expected = [start]
+    if offset == 3:
+        expected.append(start + timedelta(days=direction * 2))
+    assert list(daterange(start, boundary, step, inclusive)) == expected
+
+
+@pytest.mark.parametrize('boundary', [date.min, date.max])
+@pytest.mark.parametrize('inclusive', [False, True])
+def test_daterange_finite_day_step_at_boundary(boundary, inclusive):
+    step = -1 if boundary == date.min else 1
+    assert list(daterange(boundary, boundary, step, inclusive)) == (
+        [boundary] if inclusive else [])
+
+
+@pytest.mark.parametrize('direction', [1, -1])
+def test_daterange_finite_datetime_step_overflows(direction):
+    boundary = datetime.max if direction > 0 else datetime.min
+    start = boundary - timedelta(microseconds=direction)
+    assert list(daterange(start, boundary, timedelta(microseconds=direction * 2))) == [start]
+
+
+def test_daterange_day_step_overflow_controls():
+    # No finite stop: arithmetic overflow remains an error.
+    with pytest.raises(OverflowError):
+        next(daterange(date.max, None))
+    with pytest.raises(OverflowError):
+        next(daterange(date.min, None, -1))
+    # Calendar arithmetic is unchanged, as is date's sub-day truncation.
+    with pytest.raises(ValueError):
+        list(daterange(date.max, date.max, step=(0, 1, 0), inclusive=True))
+    with pytest.raises(ValueError, match='step does not advance'):
+        list(daterange(date.max, date.max, timedelta(hours=1)))
+
+
+def test_daterange_day_step_wrong_direction_at_boundary():
+    assert list(daterange(date.max, date.min, 1)) == []
+    assert list(daterange(date.min, date.max, -1)) == []
+
+
 def test_daterange_datetime_hourly():
     # daterange accepts datetimes (datetime subclasses date) with
     # sub-day timedelta steps
