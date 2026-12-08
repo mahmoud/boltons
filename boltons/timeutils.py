@@ -393,6 +393,10 @@ def daterange(start, stop, step=1, inclusive=False):
 
     *Be careful when using stop=None, as this will yield an infinite
     sequence of dates.*
+
+    Finite ranges with day-only steps stop normally when the next step
+    would exceed the supported date range. Unbounded ranges and calendar
+    month/year steps retain their arithmetic errors at those limits.
     """
     if not isinstance(start, date):
         raise TypeError("start expected datetime.date instance")
@@ -435,15 +439,27 @@ def daterange(start, stop, step=1, inclusive=False):
     # forever, and a step pointed away from *stop* would walk off
     # unboundedly. The former raises, the latter yields nothing, like
     # range(1, 5, -1).
-    probe = _advance(start)
-    if probe == start:
+    if not m_step and stop is not None:
+        # Determine direction without constructing an out-of-range date.
+        # date ignores the sub-day part of a timedelta; datetime does not.
+        probe_delta = d_step if isinstance(start, datetime) else timedelta(days=d_step.days)
+    else:
+        probe_delta = _advance(start) - start
+    if not probe_delta:
         raise ValueError('step does not advance: %r' % (step,))
-    if stop is not None and start != stop and (probe > start) != (stop > start):
+    if stop is not None and start != stop and (probe_delta > timedelta(0)) != (stop > start):
         return
 
     while not finished(now, stop):
         yield now
-        prev, now = now, _advance(now)
+        prev = now
+        try:
+            now = _advance(now)
+        except OverflowError:
+            if stop is not None and not m_step:
+                # A day-only step has passed every representable stop.
+                return
+            raise
         if now == prev:
             raise ValueError('step does not advance: %r' % (step,))
         if stop is not None and abs(stop - now) >= abs(stop - prev):
