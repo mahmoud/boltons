@@ -780,3 +780,30 @@ def test_frange_xfrange_zero_step():
         frange(10, step=0)
     with pytest.raises(ValueError):
         list(xfrange(10, step=0))
+
+
+def test_windowed_filled_exhausted_offset():
+    # the fill branch used to keep calling next() on already-exhausted tee
+    # iterators, making windowed([], size, fill=...) quadratic (issue #853)
+    class CountingIter:
+        def __init__(self):
+            self.calls = 0
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            self.calls += 1
+            raise StopIteration
+
+    src = CountingIter()
+    assert windowed(src, 50, fill=None) == []
+    # linear in size (each tee fails once, plus zip_longest's own checks);
+    # the old quadratic behaviour would exceed 1200 calls here
+    assert src.calls <= 2 * 50
+
+    # padding behaviour is unchanged
+    assert windowed([1, 2], 4, fill=None) == [
+        (1, 2, None, None),
+        (2, None, None, None),
+    ]
