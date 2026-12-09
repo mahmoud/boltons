@@ -135,7 +135,17 @@ class Bits:
     * hex/bin string -- good for human readability
 
     '''
-    __slots__ = ('val', 'len')
+    __slots__ = ('_val', '_len')
+
+    @property
+    def val(self):
+        'The integer value of the bit-string. Read-only: Bits are immutable.'
+        return self._val
+
+    @property
+    def len(self):
+        'The number of bits. Read-only: Bits are immutable.'
+        return self._len
 
     def __init__(self, val=0, len_=None):
         if type(val) is not int:
@@ -165,8 +175,8 @@ class Bits:
             raise ValueError(f'Bits length must be non-negative, not {len_!r}')
         if val >= 2 ** len_:
             raise ValueError(f'value {val} cannot be represented with {len_} bits')
-        self.val = val  # data is stored internally as integer
-        self.len = len_
+        self._val = val  # data is stored internally as integer
+        self._len = len_
 
     def __getitem__(self, k):
         if type(k) is slice:
