@@ -157,3 +157,18 @@ def test_bits_rshift_past_width():
     assert len(shifted) == 0
     assert shifted.as_bin() == ''
     assert Bits('101') >> 1 == Bits('10')
+
+
+def test_bits_immutable():
+    # assigning to Bits.val used to be allowed, changing the hash of an
+    # object already stored in a set (issue #870)
+    import pytest
+
+    bits = Bits.from_int(0)
+    with pytest.raises(AttributeError):
+        bits.val = 1
+    with pytest.raises(AttributeError):
+        bits.len = 8
+
+    members = {bits}
+    assert bits in members
