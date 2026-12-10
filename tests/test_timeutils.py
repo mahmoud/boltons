@@ -97,6 +97,17 @@ def test_isoparse_timezone_suffix():
         isoparse('2020-01-02T03:04:05+25:00')
 
 
+def test_isoparse_hour_only_offset():
+    # ISO 8601 allows an offset without minutes, and its digits must not be
+    # read as fractional seconds
+    assert isoparse('1970-01-01T00:00:00+05').utcoffset() == timedelta(hours=5)
+    assert isoparse('1970-01-01T00:00:00-03').utcoffset() == timedelta(hours=-3)
+    assert isoparse('1970-01-01T00:00:00.5+05') == datetime(
+        1970, 1, 1, 0, 0, 0, 500000, tzinfo=timezone(timedelta(hours=5)))
+    # a date ending in -DD keeps its day instead of becoming an offset
+    assert isoparse('2020-01-05') == datetime(2020, 1, 5)
+
+
 def test_dt_to_timestamp_naive_tzinfo():
     # a tzinfo whose utcoffset() is None makes the datetime naive (PEP 495)
     class NaiveTZ(tzinfo):
