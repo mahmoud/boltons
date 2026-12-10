@@ -97,6 +97,7 @@ def dt_to_timestamp(dt):
 
 _NONDIGIT_RE = re.compile(r'\D')
 _ISO_TZ_RE = re.compile(r'(Z|[+-]\d{2}:?\d{2}(?::?\d{2}(?:\.\d+)?)?)$')
+_ISO_TZ_HOUR_ONLY_RE = re.compile(r'([+-]\d{2})$')
 
 
 def isoparse(iso_str):
@@ -124,12 +125,14 @@ def isoparse(iso_str):
     >>> isoparse('1970-01-01T00:00:00.851')
     datetime.datetime(1970, 1, 1, 0, 0, 0, 851000)
 
-    Timezone suffixes (``Z``, ``+HH:MM``, ``-HHMM``, and so on) yield
-    timezone-aware datetimes, so aware
+    Timezone suffixes (``Z``, ``+HH``, ``+HH:MM``, ``-HHMM``, and so on)
+    yield timezone-aware datetimes, so aware
     :meth:`~datetime.datetime.isoformat` output round-trips, too.
 
     >>> isoparse('1970-01-01T00:00:00+05:30')
     datetime.datetime(1970, 1, 1, 0, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=19800)))
+    >>> isoparse('1970-01-01T00:00:00+05')
+    datetime.datetime(1970, 1, 1, 0, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=18000)))
     >>> aware_now = datetime.now(timezone.utc)
     >>> aware_now == isoparse(aware_now.isoformat())
     True
@@ -137,6 +140,13 @@ def isoparse(iso_str):
     """
     tzinfo = None
     tz_match = _ISO_TZ_RE.search(iso_str)
+    if tz_match is None:
+        # ISO 8601 also allows an hour-only offset (+05). Only read a
+        # trailing sign and two digits as one when a time part precedes
+        # it, so a date like 2020-01-05 keeps its day.
+        hour_only_match = _ISO_TZ_HOUR_ONLY_RE.search(iso_str)
+        if hour_only_match and ':' in iso_str[:hour_only_match.start()]:
+            tz_match = hour_only_match
     if tz_match:
         iso_str = iso_str[:tz_match.start()]
         tz = tz_match.group(1)
@@ -144,7 +154,7 @@ def isoparse(iso_str):
             tzinfo = timezone.utc
         else:
             digits = tz[1:].replace(':', '').split('.')[0]
-            hh, mm = int(digits[0:2]), int(digits[2:4])
+            hh, mm = int(digits[0:2]), int(digits[2:4] or 0)
             ss = int(digits[4:6] or 0)
             sign = -1 if tz[0] == '-' else 1
             tzinfo = timezone(sign * timedelta(hours=hh, minutes=mm,
