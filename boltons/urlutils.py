@@ -941,6 +941,10 @@ def parse_url(url_text):
                     raise URLParseError('expected integer for port, not %r'
                                         % port_str)
                 port = None
+            else:
+                if not 0 <= port <= 65535:
+                    raise URLParseError('port out of range 0-65535, not %r'
+                                        % port)
 
     family, host = parse_host(host)
 

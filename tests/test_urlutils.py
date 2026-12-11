@@ -135,6 +135,14 @@ def test_invalid_port():
         URL('http://reader.googlewebsite.com:neverforget')
 
 
+def test_port_out_of_range():
+    for port in (65536, 99999, -1):
+        with pytest.raises(ValueError):
+            URL('http://example.com:%s/' % port)
+    assert URL('http://example.com:0/').port == 0
+    assert URL('http://example.com:65535/').port == 65535
+
+
 def test_invalid_ipv6():
     invalid_ipv6_ips = ['2001::0234:C1ab::A0:aabc:003F',
                         '2001::1::3F']
