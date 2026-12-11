@@ -300,7 +300,7 @@ if os.name == 'nt':
         return
 
     def atomic_rename(src, dst, overwrite=False):
-        "Rename *src* to *dst*, replacing *dst* if *overwrite is True"
+        "Rename *src* to *dst*, replacing *dst* if *overwrite* is True"
         if overwrite:
             replace(src, dst)
         else:
@@ -313,7 +313,7 @@ else:
         return os.rename(src, dst)
 
     def atomic_rename(src, dst, overwrite=False):
-        "Rename *src* to *dst*, replacing *dst* if *overwrite is True"
+        "Rename *src* to *dst*, replacing *dst* if *overwrite* is True"
         if overwrite:
             os.rename(src, dst)
         else:

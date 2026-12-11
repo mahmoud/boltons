@@ -514,7 +514,7 @@ def complement(wrapped):
     `complement set
     <https://en.wikipedia.org/wiki/Complement_(set_theory)>`_ keeps
     track of what it does *not* contain. For example, look what
-    happens when we intersect a normal set with a complement set::
+    happens when we intersect a normal set with a complement set:
 
     >>> list(set(range(5)) & complement(set([2, 3])))
     [0, 1, 4]
