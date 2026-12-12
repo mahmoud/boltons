@@ -135,6 +135,22 @@ def test_invalid_port():
         URL('http://reader.googlewebsite.com:neverforget')
 
 
+def test_port_out_of_range():
+    # The port is only checked with int() today, so any integer was accepted.
+    for bad in ('http://example.com:65536/',
+                'http://example.com:99999/',
+                'http://example.com:-1/'):
+        with pytest.raises(urlutils.URLParseError):
+            URL(bad)
+        with pytest.raises(urlutils.URLParseError):
+            urlutils.parse_url(bad)
+    # The boundaries themselves stay valid.
+    assert URL('http://example.com:0/').port == 0
+    assert URL('http://example.com:65535/').port == 65535
+    # An empty port is still allowed, per RFC 3986 6.2.3.
+    assert URL('http://example.com:/').port is None
+
+
 def test_invalid_ipv6():
     invalid_ipv6_ips = ['2001::0234:C1ab::A0:aabc:003F',
                         '2001::1::3F']
