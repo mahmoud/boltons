@@ -1,4 +1,5 @@
 import base64
+import copy
 import math
 import pickle
 
@@ -199,3 +200,28 @@ def test_bits_unpickles_pre_immutable_pickles(protocol):
     # the restored object behaves like a normal Bits
     assert Bits('00000011') == bits
     assert {bits: 'x'}[Bits('00000011')] == 'x'
+
+
+
+class TaggedBits(Bits):
+    """A Bits subclass with an instance dict, for the pickle state test."""
+
+
+
+def test_bits_subclass_state_survives_copy_and_pickle():
+    # A subclass instance carries an instance dict alongside the slots, so the
+    # pickle state is a (dict_state, slot_state) pair and both halves have to
+    # be restored.
+    bits = TaggedBits('00000011')
+    bits.label = 'sample'
+
+    copied = copy.copy(bits)
+    assert isinstance(copied, TaggedBits)
+    assert copied.__dict__ == {'label': 'sample'}
+    assert (copied.val, copied.len) == (3, 8)
+
+    for protocol in (2, 5):
+        restored = pickle.loads(pickle.dumps(bits, protocol=protocol))
+        assert isinstance(restored, TaggedBits)
+        assert restored.__dict__ == {'label': 'sample'}
+        assert (restored.val, restored.len) == (3, 8)
