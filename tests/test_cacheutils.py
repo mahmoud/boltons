@@ -552,6 +552,14 @@ def test_cache_falsey_on_miss(cache_type):
     assert dict(cache) == {'x': 'miss'}
 
 
+@pytest.mark.parametrize('cache_type', [LRI, LRU])
+def test_cache_on_miss_counts_soft_miss(cache_type):
+    cache = cache_type(on_miss=lambda k: 'default')
+    assert cache['missing'] == 'default'
+    assert cache.miss_count == 1
+    assert cache.soft_miss_count == 1
+
+
 def test_cachedmethod_bound_unbound_share_key():
     class C:
         def __init__(self):
