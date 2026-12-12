@@ -36,6 +36,14 @@ class TestSplit:
         # see #502
         assert split([1, None, 2, None, 3], maxsplit=-1) == [[1], [2], [3]]
 
+    def test_iterable_sep_with_unhashable_values(self):
+        # see #879
+        assert split([[1], None, [2]], sep=[None]) == [[[1]], [[2]]]
+
+    def test_iterable_sep_with_unhashable_separators(self):
+        # see #879
+        assert split([[1], [2], [3]], sep=[[2]]) == [[[1]], [[3]]]
+
 
 class TestFirst:
     def test_empty_iterables(self):
