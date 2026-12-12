@@ -182,9 +182,12 @@ class Bits:
         # Pickles written before the slots were renamed store the public
         # ``val`` and ``len`` names. Those are read-only properties now, so
         # restore them into the private slots to keep old pickles loading.
+        # Subclasses also carry an instance dict, which arrives as the first
+        # half of the (dict_state, slot_state) pair and has to be restored too.
+        dict_state, slot_state = {}, state
         if isinstance(state, tuple):
-            _, state = state
-        state = dict(state or {})
+            dict_state, slot_state = state
+        state = dict(slot_state or {})
         val = state.pop('_val', None)
         len_ = state.pop('_len', None)
         if val is None:
@@ -197,6 +200,9 @@ class Bits:
         object.__setattr__(self, '_len', len_)
         for key, value in state.items():
             object.__setattr__(self, key, value)
+        if dict_state and hasattr(self, '__dict__'):
+            for key, value in dict_state.items():
+                object.__setattr__(self, key, value)
 
     def __getitem__(self, k):
         if type(k) is slice:
