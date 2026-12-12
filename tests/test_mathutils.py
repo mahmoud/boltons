@@ -1,6 +1,11 @@
+import base64
+import copy
+import math
+import pickle
+
+import pytest
 from pytest import raises
 from boltons.mathutils import clamp, ceil, floor, Bits
-import math
 
 INF, NAN = float('inf'), float('nan')
 
@@ -157,3 +162,66 @@ def test_bits_rshift_past_width():
     assert len(shifted) == 0
     assert shifted.as_bin() == ''
     assert Bits('101') >> 1 == Bits('10')
+
+
+def test_bits_immutable():
+    # assigning to Bits.val used to be allowed, changing the hash of an
+    # object already stored in a set (issue #870)
+    import pytest
+
+    bits = Bits.from_int(0)
+    with pytest.raises(AttributeError):
+        bits.val = 1
+    with pytest.raises(AttributeError):
+        bits.len = 8
+
+    members = {bits}
+    assert bits in members
+
+
+# Pickles produced by the pre-2.3 Bits class, which used ``__slots__ = ('val',
+# 'len')`` and therefore stored the public names. Fixtures generated from the
+# base commit (d31d821) with pickle protocols 2-5.
+_OLD_BITS_PICKLES = {
+    2: 'gAJjYm9sdG9ucy5tYXRodXRpbHMKQml0cwpxACmBcQFOfXECKFgDAAAAdmFscQNLA1gDAAAAbGVucQRLCHWGcQViLg==',
+    3: 'gANjYm9sdG9ucy5tYXRodXRpbHMKQml0cwpxACmBcQFOfXECKFgDAAAAdmFscQNLA1gDAAAAbGVucQRLCHWGcQViLg==',
+    4: 'gASVOQAAAAAAAACMEWJvbHRvbnMubWF0aHV0aWxzlIwEQml0c5STlCmBlE59lCiMA3ZhbJRLA4wDbGVulEsIdYaUYi4=',
+    5: 'gAWVOQAAAAAAAACMEWJvbHRvbnMubWF0aHV0aWxzlIwEQml0c5STlCmBlE59lCiMA3ZhbJRLA4wDbGVulEsIdYaUYi4=',
+}
+
+
+@pytest.mark.parametrize('protocol', sorted(_OLD_BITS_PICKLES))
+def test_bits_unpickles_pre_immutable_pickles(protocol):
+    data = base64.b64decode(_OLD_BITS_PICKLES[protocol])
+    bits = pickle.loads(data)
+    assert bits.val == 3
+    assert bits.len == 8
+    assert bits.as_bin() == '00000011'
+    # the restored object behaves like a normal Bits
+    assert Bits('00000011') == bits
+    assert {bits: 'x'}[Bits('00000011')] == 'x'
+
+
+
+class TaggedBits(Bits):
+    """A Bits subclass with an instance dict, for the pickle state test."""
+
+
+
+def test_bits_subclass_state_survives_copy_and_pickle():
+    # A subclass instance carries an instance dict alongside the slots, so the
+    # pickle state is a (dict_state, slot_state) pair and both halves have to
+    # be restored.
+    bits = TaggedBits('00000011')
+    bits.label = 'sample'
+
+    copied = copy.copy(bits)
+    assert isinstance(copied, TaggedBits)
+    assert copied.__dict__ == {'label': 'sample'}
+    assert (copied.val, copied.len) == (3, 8)
+
+    for protocol in (2, 5):
+        restored = pickle.loads(pickle.dumps(bits, protocol=protocol))
+        assert isinstance(restored, TaggedBits)
+        assert restored.__dict__ == {'label': 'sample'}
+        assert (restored.val, restored.len) == (3, 8)

@@ -135,7 +135,17 @@ class Bits:
     * hex/bin string -- good for human readability
 
     '''
-    __slots__ = ('val', 'len')
+    __slots__ = ('_val', '_len')
+
+    @property
+    def val(self):
+        'The integer value of the bit-string. Read-only: Bits are immutable.'
+        return self._val
+
+    @property
+    def len(self):
+        'The number of bits. Read-only: Bits are immutable.'
+        return self._len
 
     def __init__(self, val=0, len_=None):
         if type(val) is not int:
@@ -165,8 +175,34 @@ class Bits:
             raise ValueError(f'Bits length must be non-negative, not {len_!r}')
         if val >= 2 ** len_:
             raise ValueError(f'value {val} cannot be represented with {len_} bits')
-        self.val = val  # data is stored internally as integer
-        self.len = len_
+        self._val = val  # data is stored internally as integer
+        self._len = len_
+
+    def __setstate__(self, state):
+        # Pickles written before the slots were renamed store the public
+        # ``val`` and ``len`` names. Those are read-only properties now, so
+        # restore them into the private slots to keep old pickles loading.
+        # Subclasses also carry an instance dict, which arrives as the first
+        # half of the (dict_state, slot_state) pair and has to be restored too.
+        dict_state, slot_state = {}, state
+        if isinstance(state, tuple):
+            dict_state, slot_state = state
+        state = dict(slot_state or {})
+        val = state.pop('_val', None)
+        len_ = state.pop('_len', None)
+        if val is None:
+            val = state.pop('val', None)
+        if len_ is None:
+            len_ = state.pop('len', None)
+        if val is None or len_ is None:
+            raise ValueError('pickle state is missing val/len')
+        object.__setattr__(self, '_val', val)
+        object.__setattr__(self, '_len', len_)
+        for key, value in state.items():
+            object.__setattr__(self, key, value)
+        if dict_state and hasattr(self, '__dict__'):
+            for key, value in dict_state.items():
+                object.__setattr__(self, key, value)
 
     def __getitem__(self, k):
         if type(k) is slice:
