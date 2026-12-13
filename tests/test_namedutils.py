@@ -23,6 +23,40 @@ def test_namedlist_pickle():
     assert p == loads(dumps(p))
 
 
+def test_namedlist_recursive_repr():
+    record = MutablePoint(None, 2)
+    record.x = record
+    assert repr(record) == 'MutablePoint(x=..., y=2)'
+
+
+def test_namedlist_mutually_recursive_repr():
+    first = MutablePoint(None, 1)
+    second = MutablePoint(first, 2)
+    first.x = second
+    assert repr(first) == 'MutablePoint(x=MutablePoint(x=..., y=2), y=1)'
+    assert repr(second) == 'MutablePoint(x=MutablePoint(x=..., y=1), y=2)'
+
+
+def test_namedlist_repr_shared_nonrecursive_value():
+    child = MutablePoint(1, 2)
+    parent = MutablePoint(child, child)
+    expected = 'MutablePoint(x=MutablePoint(x=1, y=2), y=MutablePoint(x=1, y=2))'
+    assert repr(parent) == expected
+    assert repr(parent) == expected
+
+
+def test_namedlist_repr_recovers_after_error():
+    class Unprintable:
+        def __repr__(self):
+            raise ValueError('cannot represent field')
+
+    record = MutablePoint(Unprintable(), 2)
+    with pytest.raises(ValueError, match='cannot represent field'):
+        repr(record)
+    record.x = record
+    assert repr(record) == 'MutablePoint(x=..., y=2)'
+
+
 def test_namedtuple_pickle():
     p = Point(x=10, y=20)
     assert p == loads(dumps(p))
