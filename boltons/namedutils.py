@@ -50,6 +50,7 @@ import sys as _sys
 from collections import OrderedDict
 from keyword import iskeyword as _iskeyword
 from operator import itemgetter as _itemgetter
+from reprlib import recursive_repr as _recursive_repr
 
 
 __all__ = ['namedlist', 'namedtuple']
@@ -253,6 +254,7 @@ class {typename}(list):
                             ' got %d' % len(result))
         return result
 
+    @_recursive_repr()
     def __repr__(self):
         'Return a nicely formatted representation string'
         tmpl = self.__class__.__name__ + '({repr_fmt})'
@@ -304,6 +306,12 @@ def namedlist(typename, field_names, verbose=False, rename=False):
     Point(x=11, y=22)
     >>> p._replace(x=100)               # _replace() is like str.replace() but targets named fields
     Point(x=100, y=22)
+
+    Recursive field references are abbreviated when representing the record:
+
+    >>> p.x = p
+    >>> p
+    Point(x=..., y=22)
     """
 
     # Validate the field names.  At the user's option, either generate an error
@@ -369,6 +377,7 @@ def namedlist(typename, field_names, verbose=False, rename=False):
     # tracing utilities by setting a value for frame.f_globals['__name__']
     namespace = dict(_itemgetter=_itemgetter,
                      _itemsetter=_itemsetter,
+                     _recursive_repr=_recursive_repr,
                      __name__='namedlist_%s' % typename,
                      OrderedDict=OrderedDict,
                      _property=property,
