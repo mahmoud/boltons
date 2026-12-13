@@ -225,6 +225,9 @@ def singularize(word):
         singular = word[:-1]  # or just return word?
     elif word.endswith('ies') and word[-4:-3] not in 'aeiou':
         singular = word[:-3] + 'y'
+    elif word.endswith('es') and word[:-1] in _ES_EXCEPTIONS:
+        # A silent 'e' before the plural 's' stays: sizes -> size.
+        singular = word[:-1]
     elif word.endswith('es') and word[-3] == 's':
         singular = word[:-2]
     elif word.endswith('es') and (word[-3] in 'xz' or word[-4:-2] in ('ch', 'sh')):
@@ -282,6 +285,18 @@ def _match_case(master, disciple):
 
 
 # Singular to plural map of irregular pluralizations
+# Singulars that end in a sibilant followed by a silent 'e' take a plain 's'
+# in the plural (size -> sizes, cache -> caches), so the '-es' rules below must
+# not eat the 'e'. Checked before them.
+_ES_EXCEPTIONS = frozenset((
+    'avalanche', 'axe', 'base', 'blaze', 'bronze', 'breeze', 'cache', 'case',
+    'cause', 'cheese', 'cliche', 'clause', 'course', 'decrease', 'douche',
+    'freeze', 'gauze', 'headache', 'horse', 'house', 'increase', 'maze',
+    'mustache', 'niche', 'noise', 'pause', 'phase', 'phrase', 'prize',
+    'promise', 'psyche', 'purchase', 'purpose', 'quiche', 'release',
+    'response', 'sense', 'size', 'sneeze', 'surprise',
+))
+
 _IRR_S2P = {'addendum': 'addenda', 'alga': 'algae', 'alumna': 'alumnae',
             'alumnus': 'alumni', 'analysis': 'analyses', 'antenna': 'antennae',
             'appendix': 'appendices', 'axis': 'axes', 'bacillus': 'bacilli',
