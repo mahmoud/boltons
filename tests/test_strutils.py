@@ -346,6 +346,17 @@ def test_singularize_sibilant_plurals():
     assert singularize('chances') == 'chance'
     assert singularize('glasses') == 'glass'
     assert singularize('bosses') == 'boss'
+    # A silent 'e' before the plural 's' stays, so these pairs differ only in
+    # that 'e': sizes/size against buzzes/buzz, caches/cache against
+    # peaches/peach.
+    for singular in ('size', 'cache', 'prize', 'bronze', 'headache',
+                     'avalanche', 'house', 'case', 'horse', 'noise'):
+        assert singularize(strutils.pluralize(singular)) == singular
+    for plural, singular in (('sizes', 'size'), ('buzzes', 'buzz'),
+                             ('caches', 'cache'), ('peaches', 'peach'),
+                             ('houses', 'house'), ('cases', 'case'),
+                             ('buses', 'bus')):
+        assert singularize(plural) == singular
 
 
 def test_pluralize_x():
