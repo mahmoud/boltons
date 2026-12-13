@@ -332,6 +332,33 @@ def test_singularize_double_s():
     assert singularize(singularize('Glasses')) == 'Glass'
 
 
+def test_singularize_sibilant_plurals():
+    singularize = strutils.singularize
+    # The '-es' of an x/z/ch/sh plural belongs to the plural suffix, so it
+    # comes off whole; previously only the trailing 's' was stripped, leaving
+    # 'boxe' and 'churche' behind.
+    for singular in ('box', 'fox', 'tax', 'prefix', 'buzz', 'waltz', 'dish', 'wish', 'church', 'match'):
+        assert singularize(strutils.pluralize(singular)) == singular
+    # Case pattern is preserved, like the rest of singularize().
+    assert singularize('Boxes') == 'Box'
+    assert singularize('CHURCHES') == 'CHURCH'
+    # Words that only look similar keep their current results.
+    assert singularize('chances') == 'chance'
+    assert singularize('glasses') == 'glass'
+    assert singularize('bosses') == 'boss'
+    # A silent 'e' before the plural 's' stays, so these pairs differ only in
+    # that 'e': sizes/size against buzzes/buzz, caches/cache against
+    # peaches/peach.
+    for singular in ('size', 'cache', 'prize', 'bronze', 'headache',
+                     'avalanche', 'house', 'case', 'horse', 'noise'):
+        assert singularize(strutils.pluralize(singular)) == singular
+    for plural, singular in (('sizes', 'size'), ('buzzes', 'buzz'),
+                             ('caches', 'cache'), ('peaches', 'peach'),
+                             ('houses', 'house'), ('cases', 'case'),
+                             ('buses', 'bus')):
+        assert singularize(plural) == singular
+
+
 def test_pluralize_x():
     pluralize = strutils.pluralize
     # Words ending in 'x' take an '-es' plural, like the 's'/'ch'/'sh' cases
