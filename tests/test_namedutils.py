@@ -54,3 +54,27 @@ def test_non_identifier_alnum_name(factory):
     with pytest.raises(ValueError):
         factory('T', ['value\u00b2'])
     assert factory('T', ['value\u00b2', 'b'], rename=True)._fields == ('_0', 'b')
+
+
+@pytest.mark.parametrize("factory", [namedtuple, namedlist])
+@pytest.mark.parametrize("typename", [
+    'OrderedDict', '_tuple', '_list', 'tuple', 'map', 'zip',
+    'TypeError', 'ValueError', 'Record',
+])
+def test_type_name_does_not_shadow_method_helpers(factory, typename):
+    record_type = factory(typename, 'x y')
+    record = record_type(1, 2)
+
+    assert record_type.__name__ == typename
+    assert record.x == 1
+    assert record.y == 2
+    assert record._asdict() == {'x': 1, 'y': 2}
+    assert repr(record) == '{}(x=1, y=2)'.format(typename)
+    assert record.__getnewargs__() == (1, 2)
+    assert record_type._make([3, 4]) == record_type(3, 4)
+    assert record._replace(x=3) == record_type(3, 2)
+    assert record.x == 1
+    with pytest.raises(ValueError, match='unexpected field names'):
+        record._replace(missing=3)
+    with pytest.raises(TypeError):
+        record_type._make([1])
