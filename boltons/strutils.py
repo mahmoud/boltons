@@ -568,6 +568,8 @@ def bytes2human(nbytes, ndigits=0):
     >>> bytes2human(1024 ** 8)
     '1Y'
     """
+    if isinstance(nbytes, bool):
+        raise TypeError(f'expected a number of bytes, not {nbytes!r}')
     if isinstance(nbytes, float) and not math.isfinite(nbytes):
         raise ValueError(f'expected a finite number of bytes, not {nbytes!r}')
     abs_bytes = abs(nbytes)
