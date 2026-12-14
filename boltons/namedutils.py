@@ -204,11 +204,14 @@ def namedtuple(typename, field_names, verbose=False, rename=False):
                      OrderedDict=OrderedDict,
                      _property=property,
                      _tuple=tuple)
+    # Keep the generated type out of the globals used by its methods, so
+    # names such as OrderedDict or tuple cannot replace their helpers.
+    class_namespace = {}
     try:
-        exec(class_definition, namespace)
+        exec(class_definition, namespace, class_namespace)
     except SyntaxError as e:
         raise SyntaxError(e.msg + ':\n' + class_definition)
-    result = namespace[typename]
+    result = class_namespace[typename]
 
     # For pickling to work, the __module__ variable needs to be set to the frame
     # where the named tuple is created.  Bypass this step in environments where
@@ -373,11 +376,14 @@ def namedlist(typename, field_names, verbose=False, rename=False):
                      OrderedDict=OrderedDict,
                      _property=property,
                      _list=list)
+    # Keep the generated type out of the globals used by its methods, so
+    # names such as OrderedDict or tuple cannot replace their helpers.
+    class_namespace = {}
     try:
-        exec(class_definition, namespace)
+        exec(class_definition, namespace, class_namespace)
     except SyntaxError as e:
         raise SyntaxError(e.msg + ':\n' + class_definition)
-    result = namespace[typename]
+    result = class_namespace[typename]
 
     # For pickling to work, the __module__ variable needs to be set to
     # the frame where the named list is created.  Bypass this step in
