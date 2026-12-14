@@ -225,6 +225,16 @@ def singularize(word):
         singular = word[:-1]  # or just return word?
     elif word.endswith('ies') and word[-4:-3] not in 'aeiou':
         singular = word[:-3] + 'y'
+    elif word.endswith(('xes', 'shes')) or (
+        word.endswith('ches')
+        and word not in ('aches', 'caches', 'niches', 'quiches',
+                         'moustaches', 'mustaches')
+    ):
+        # Plurals formed by adding 'es' after x/sh/ch (box -> boxes,
+        # dish -> dishes, church -> churches), mirroring pluralize().
+        # The exceptions are singulars ending in 'che' (ache -> aches),
+        # which only add 's'.
+        singular = word[:-2]
     elif word.endswith('es') and word[-3] == 's':
         singular = word[:-2]
     elif word.endswith('ss'):
