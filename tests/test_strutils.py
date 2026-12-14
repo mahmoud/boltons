@@ -307,6 +307,22 @@ def test_bytes2human():
             b2h(bad)
 
 
+def test_singularize_es_plurals():
+    singularize = strutils.singularize
+    # Plurals formed with 'es' after x/sh/ch round-trip with pluralize().
+    assert singularize('boxes') == 'box'
+    assert singularize('foxes') == 'fox'
+    assert singularize('dishes') == 'dish'
+    assert singularize('churches') == 'church'
+    assert singularize('benches') == 'bench'
+    assert singularize('Boxes') == 'Box'
+    # Singulars ending in 'che' only add 's'.
+    assert singularize('aches') == 'ache'
+    assert singularize('caches') == 'cache'
+    for word in ('box', 'dish', 'church'):
+        assert singularize(strutils.pluralize(word)) == word
+
+
 def test_singularize_double_s():
     singularize = strutils.singularize
     # Words ending in a double 's' are already singular (their plurals end
