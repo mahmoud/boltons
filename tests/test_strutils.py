@@ -305,6 +305,10 @@ def test_bytes2human():
     for bad in (float('nan'), float('inf'), float('-inf')):
         with pytest.raises(ValueError):
             b2h(bad)
+    # A bool is never a byte count, even though bool subclasses int.
+    for bad in (True, False):
+        with pytest.raises(TypeError):
+            b2h(bad)
 
 
 def test_singularize_double_s():
