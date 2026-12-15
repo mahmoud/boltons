@@ -1216,17 +1216,20 @@ class MultiReplace:
                     exp = re.escape(vals[0])
                 else:
                     exp = vals[0]
+                if options['flags'] & re.VERBOSE:
+                    # End any trailing comment before adding the group wrapper.
+                    exp += '\n'
             else:
                 # Compiled pattern: scope its flags to its own group so
                 # they survive being combined into one expression.
                 exp = vals[0].pattern
+                if (vals[0].flags | options['flags']) & re.VERBOSE:
+                    # Global flags are inherited by scoped groups too.
+                    exp += '\n'
                 flag_letters = ''.join(
                     letter for flag, letter in _SCOPED_FLAG_LETTERS
                     if vals[0].flags & flag)
                 if flag_letters:
-                    if vals[0].flags & re.VERBOSE:
-                        # end any trailing comment before the closing paren
-                        exp += '\n'
                     exp = f'(?{flag_letters}:{exp})'
 
             regex_values.append(f'(?P<{group_name}>{exp})')
