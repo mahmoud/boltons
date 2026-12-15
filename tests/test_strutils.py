@@ -373,6 +373,36 @@ def test_multi_replace_compiled_flags():
     assert mr.sub('ab a b c') == 'X a b Y'
 
 
+@pytest.mark.parametrize('compile_flags', [None, 0, re.IGNORECASE, re.VERBOSE])
+@pytest.mark.parametrize('pattern,text,expected', [
+    ('foo # trailing comment', 'foo baz', 'X Y'),
+    ('foo # trailing comment\n', 'foo baz', 'X Y'),
+    (r'foo\# # literal hash and comment', 'foo# baz', 'X Y'),
+    ('foo[ ] # literal space and comment', 'foo baz', 'XY'),
+])
+def test_multi_replace_global_verbose_comments(compile_flags, pattern, text, expected):
+    search = pattern if compile_flags is None else re.compile(pattern, compile_flags)
+    replacer = strutils.MultiReplace(
+        [(search, 'X'), ('baz # second branch', 'Y')],
+        regex=True, flags=re.VERBOSE)
+
+    assert replacer.sub(text) == expected
+    assert strutils.multi_replace(
+        text, [(search, 'X'), ('baz # second branch', 'Y')],
+        regex=True, flags=re.VERBOSE) == expected
+
+
+def test_multi_replace_verbose_literal_hash_and_space():
+    replacer = strutils.MultiReplace(
+        [('foo # literal', 'X'), ('bar', 'Y')], flags=re.VERBOSE)
+    assert replacer.sub('foo # literal bar') == 'X Y'
+
+
+def test_multi_replace_non_verbose_comment_is_literal():
+    replacer = strutils.MultiReplace([('foo # literal', 'X')], regex=True)
+    assert replacer.sub('foo # literal foo') == 'X foo'
+
+
 def test_slugify_backslash():
     assert strutils.slugify('a\\b') == 'a_b'
     assert strutils.split_punct_ws('a\\b]c') == ['a', 'b', 'c']
