@@ -68,3 +68,13 @@ def test_format_histogram_counts_all_zero():
     from boltons.statsutils import format_histogram_counts
 
     assert format_histogram_counts([(0.0, 0), (1.0, 0)]) == '0.0: 0 |\n1.0: 0 |'
+
+
+def test_constant_sample_mean_variance_zscore():
+    # see #896: floating-point summation must not invent dispersion
+    # in a sample where every value is identical
+    stats = Stats([0.1, 0.1, 0.1])
+    assert stats.mean == 0.1
+    assert stats.variance == 0
+    assert stats.std_dev == 0
+    assert stats.get_zscore(0.1) == 0
