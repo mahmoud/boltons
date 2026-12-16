@@ -2,6 +2,7 @@ import sys
 import pytest
 
 from boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict, subdict, FrozenHashError
+from boltons.dictutils import FastIterOrderedMultiDict
 from boltons.urlutils import QueryParamDict
 
 
@@ -10,6 +11,56 @@ _ITEMSETS = [[],
              [('A', 'One'), ('A', 'One'), ('A', 'One')],
              [('Z', -1), ('Y', -2), ('Y', -2)],
              [('a', 1), ('b', 2), ('a', 3), ('c', 4)]]
+
+
+@pytest.mark.parametrize("dict_type", [OMD, FastIterOrderedMultiDict])
+def test_omd_repr_direct_cycle(dict_type):
+    mapping = dict_type()
+    mapping.add("self", mapping)
+    expected = f"{dict_type.__name__}([('self', ...)])"
+    assert repr(mapping) == expected
+    assert str(mapping) == expected
+
+
+@pytest.mark.parametrize("dict_type", [OMD, FastIterOrderedMultiDict])
+def test_omd_repr_mutual_cycle(dict_type):
+    first = dict_type()
+    second = dict_type()
+    first.add("next", second)
+    second.add("next", first)
+    name = dict_type.__name__
+    assert repr(first) == f"{name}([('next', {name}([('next', ...)]))])"
+    assert repr(second) == f"{name}([('next', {name}([('next', ...)]))])"
+
+
+@pytest.mark.parametrize("dict_type", [OMD, FastIterOrderedMultiDict])
+def test_omd_repr_cycle_through_list(dict_type):
+    mapping = dict_type()
+    mapping.add("items", [mapping])
+    assert repr(mapping) == f"{dict_type.__name__}([('items', [...])])"
+
+
+@pytest.mark.parametrize("dict_type", [OMD, FastIterOrderedMultiDict])
+def test_omd_repr_shared_values_keep_duplicate_order(dict_type):
+    child = dict_type([("value", 1)])
+    parent = dict_type([("a", child), ("b", 2), ("a", child)])
+    name = dict_type.__name__
+    child_text = f"{name}([('value', 1)])"
+    assert repr(parent) == f"{name}([('a', {child_text}), ('b', 2), ('a', {child_text})])"
+
+
+@pytest.mark.parametrize("dict_type", [OMD, FastIterOrderedMultiDict])
+def test_omd_repr_error_does_not_leave_guard_active(dict_type):
+    class BrokenRepr:
+        def __repr__(self):
+            raise ValueError("child repr failed")
+
+    mapping = dict_type([("bad", BrokenRepr())])
+    with pytest.raises(ValueError, match="child repr failed"):
+        repr(mapping)
+    mapping.clear()
+    mapping.add("good", 1)
+    assert repr(mapping) == f"{dict_type.__name__}([('good', 1)])"
 
 
 def test_dict_init():
