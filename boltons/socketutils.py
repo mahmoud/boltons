@@ -322,7 +322,7 @@ class BufferedSocket:
 
             sock = self.sock
             recvd = bytearray(self.rbuf)
-            start = time.time()
+            start = time.monotonic()
             find_offset_start = 0  # becomes a negative index below
 
             if not timeout:  # covers None (no timeout) and 0 (nonblocking)
@@ -340,7 +340,7 @@ class BufferedSocket:
                     elif len(recvd) > maxsize:
                         raise MessageTooLong(maxsize, delimiter)  # see rbuf
                     if timeout:
-                        cur_timeout = timeout - (time.time() - start)
+                        cur_timeout = timeout - (time.monotonic() - start)
                         if cur_timeout <= 0.0:
                             raise socket.timeout()
                         sock.settimeout(cur_timeout)
@@ -386,7 +386,7 @@ class BufferedSocket:
             chunks = []
             total_bytes = 0
             try:
-                start = time.time()
+                start = time.monotonic()
                 self.sock.settimeout(timeout)
                 nxt = self.rbuf or self.sock.recv(self._recvsize)
                 while nxt:
@@ -395,7 +395,7 @@ class BufferedSocket:
                         break
                     chunks.append(nxt)
                     if timeout:
-                        cur_timeout = timeout - (time.time() - start)
+                        cur_timeout = timeout - (time.monotonic() - start)
                         if cur_timeout <= 0.0:
                             raise socket.timeout()
                         self.sock.settimeout(cur_timeout)
@@ -449,14 +449,14 @@ class BufferedSocket:
             if len(sbuf) > 1:
                 sbuf[:] = [b''.join([s for s in sbuf if s])]
             self.sock.settimeout(timeout)
-            start, total_sent = time.time(), 0
+            start, total_sent = time.monotonic(), 0
             try:
                 while sbuf[0]:
                     sent = self.sock.send(sbuf[0])
                     total_sent += sent
                     sbuf[0] = sbuf[0][sent:]
                     if timeout:
-                        cur_timeout = timeout - (time.time() - start)
+                        cur_timeout = timeout - (time.monotonic() - start)
                         if cur_timeout <= 0.0:
                             raise socket.timeout()
                         self.sock.settimeout(cur_timeout)
