@@ -22,7 +22,10 @@ def _test_reverse_iter_lines_bytes(filename, blocksize=DEFAULT_BLOCKSIZE):
     reference = fo.read()
     fo.seek(0, os.SEEK_SET)
     rev_lines = list(reverse_iter_lines(fo, blocksize))
-    assert os.linesep.encode('ascii').join(rev_lines[::-1]) == reference
+    reference_lines = reference.splitlines()
+    if reference.endswith(b'\n'):
+        reference_lines.append(b'')
+    assert rev_lines[::-1] == reference_lines
 
 
 
