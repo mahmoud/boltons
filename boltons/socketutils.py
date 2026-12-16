@@ -383,11 +383,13 @@ class BufferedSocket:
                 return b''
             if timeout is _UNSET:
                 timeout = self.timeout
-            chunks = []
+            # Preserve buffered data if configuring the socket fails before reading.
+            chunks = [self.rbuf]
             total_bytes = 0
             try:
                 start = time.time()
                 self.sock.settimeout(timeout)
+                chunks = []
                 nxt = self.rbuf or self.sock.recv(self._recvsize)
                 while nxt:
                     total_bytes += len(nxt)
