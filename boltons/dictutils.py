@@ -69,6 +69,7 @@ thanks to `Mark Williams`_ for all his help.
 
 from collections.abc import KeysView, ValuesView, ItemsView
 from itertools import zip_longest
+from reprlib import recursive_repr
 
 try:
     from .typeutils import make_sentinel
@@ -104,6 +105,14 @@ class OrderedMultiDict(dict):
     3
     >>> omd.getlist('a')
     [1, 3]
+
+    Recursive values are abbreviated in representations, like built-in
+    containers:
+
+    >>> recursive = OrderedMultiDict()
+    >>> recursive.add('self', recursive)
+    >>> print(recursive)
+    OrderedMultiDict([('self', ...)])
 
     Some non-:class:`dict`-like behaviors also make an appearance,
     such as support for :func:`reversed`:
@@ -635,6 +644,7 @@ class OrderedMultiDict(dict):
             lengths[k] += 1
             curr = curr[PREV]
 
+    @recursive_repr()
     def __repr__(self):
         cn = self.__class__.__name__
         kvs = ', '.join([repr((k, v)) for k, v in self.iteritems(multi=True)])
