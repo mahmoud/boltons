@@ -723,6 +723,15 @@ def test_windowed_filled():
 
     assert list(windowed_iter(range(4), 3)) == [(0, 1, 2), (1, 2, 3)]
     assert list(windowed_iter(range(4), 3, fill=None)) == [(0, 1, 2), (1, 2, 3), (2, 3, None), (3, None, None)]
+
+    # A zero or negative window size is an error, as with chunked(),
+    # rather than silently returning no windows.
+    with pytest.raises(ValueError):
+        windowed(range(4), 0)
+    with pytest.raises(ValueError):
+        windowed(range(4), 0, fill=None)
+    with pytest.raises(ValueError):
+        list(windowed_iter(range(4), -1))
 # Tests for partition
 
 def test_partition_default():
