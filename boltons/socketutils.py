@@ -455,7 +455,7 @@ class BufferedSocket:
                     sent = self.sock.send(sbuf[0])
                     total_sent += sent
                     sbuf[0] = sbuf[0][sent:]
-                    if timeout:
+                    if timeout and sbuf[0]:
                         cur_timeout = timeout - (time.time() - start)
                         if cur_timeout <= 0.0:
                             raise socket.timeout()
