@@ -1,9 +1,82 @@
+import copy
 import itertools
 import operator
 
 from pytest import mark, raises
 
 from boltons.setutils import IndexedSet, _MISSING, complement
+
+
+@mark.parametrize('with_holes', [False, True])
+@mark.parametrize('operation', ['add', 'remove', 'clear', 'reverse', 'sort', 'bulk'])
+def test_indexed_set_shallow_copy_independent(with_holes, operation):
+    original = IndexedSet(range(500))
+    if with_holes:
+        original.remove(10)
+    expected = list(original)
+    duplicate = copy.copy(original)
+
+    if operation == 'add':
+        duplicate.add(500)
+    elif operation == 'remove':
+        duplicate.remove(11)
+    elif operation == 'clear':
+        duplicate.clear()
+    elif operation == 'reverse':
+        duplicate.reverse()
+    elif operation == 'sort':
+        duplicate.sort(reverse=True)
+    else:
+        duplicate.difference_update(range(400))
+
+    assert list(original) == expected
+    assert len(original) == len(expected)
+    assert [original[i] for i in range(len(original))] == expected
+    assert [original.index(value) for value in expected] == list(range(len(expected)))
+    assert all(value in original for value in expected)
+
+    copied_values = list(duplicate)
+    original.clear()
+    assert list(duplicate) == copied_values
+    assert len(duplicate) == len(copied_values)
+    assert [duplicate[i] for i in range(len(duplicate))] == copied_values
+
+
+def test_indexed_set_shallow_copy_subclass_state():
+    class TaggedSet(IndexedSet):
+        __slots__ = ('__tag', 'unset')
+
+        def __new__(cls, values, tag):
+            return super().__new__(cls)
+
+        def __init__(self, values, tag):
+            super().__init__(values)
+            self.__tag = tag
+
+        @property
+        def tag(self):
+            return self.__tag
+
+    class ChildSet(TaggedSet):
+        __slots__ = ('label',)
+
+    item = object()
+    tag = []
+    original = ChildSet([item], tag)
+    original.label = []
+    original.metadata = {}
+    duplicate = copy.copy(original)
+
+    assert type(duplicate) is ChildSet
+    assert duplicate[0] is item
+    assert duplicate.tag is tag
+    assert duplicate.label is original.label
+    assert duplicate.metadata is original.metadata
+    assert not hasattr(duplicate, 'unset')
+    duplicate.metadata = {'new': True}
+    assert original.metadata == {}
+    duplicate.clear()
+    assert list(original) == [item]
 
 
 def test_indexed_set_basic():
