@@ -182,3 +182,19 @@ def test_rotate_file_keep_one(tmp_path):
         assert sorted(p.name for p in tmp_path.iterdir()) == ['log.1.txt']
         assert (tmp_path / 'log.1.txt').read_text() == f'gen {gen}'
 
+
+def test_copy_tree_returns_dst(tmp_path):
+    src = tmp_path / 'src'
+    (src / 'sub').mkdir(parents=True)
+    (src / 'a.txt').write_text('hello')
+    (src / 'sub' / 'b.txt').write_text('world')
+
+    dst = str(tmp_path / 'dst')
+    result = fileutils.copy_tree(str(src), dst)
+    assert result == dst
+    assert (tmp_path / 'dst' / 'a.txt').read_text() == 'hello'
+    assert (tmp_path / 'dst' / 'sub' / 'b.txt').read_text() == 'world'
+
+    result_existing = fileutils.copy_tree(str(src), dst)
+    assert result_existing == dst
+

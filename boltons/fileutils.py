@@ -609,6 +609,7 @@ def copy_tree(src, dst, symlinks=False, ignore=None):
         errors.append((src, dst, str(why)))
     if errors:
         raise Error(errors)
+    return dst
 
 
 copytree = copy_tree  # alias for drop-in replacement of shutil
