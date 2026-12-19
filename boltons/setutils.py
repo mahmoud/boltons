@@ -246,7 +246,8 @@ class IndexedSet(MutableSet):
             for name in slots:
                 if name in ('__dict__', '__weakref__'):
                     continue
-                if name.startswith('__') and not name.endswith('__'):
+                if (name.startswith('__') and not name.endswith('__')
+                        and cls.__name__.lstrip('_')):
                     name = '_' + cls.__name__.lstrip('_') + name
                 descriptor = vars(cls)[name]
                 try:

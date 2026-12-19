@@ -79,6 +79,25 @@ def test_indexed_set_shallow_copy_subclass_state():
     assert list(original) == [item]
 
 
+@mark.parametrize('class_name', ['_', '___', '_TaggedSet', '__TaggedSet__'])
+def test_indexed_set_shallow_copy_private_slot_names(class_name):
+    set_type = type(class_name, (IndexedSet,), {'__slots__': '__tag'})
+    original = set_type([1, 2])
+    # Use the descriptor Python actually created rather than reproducing
+    # its name-mangling rules in the test.
+    slot_name = next(name for name in vars(set_type) if name.endswith('__tag'))
+    tag = []
+    setattr(original, slot_name, tag)
+
+    duplicate = copy.copy(original)
+
+    assert type(duplicate) is set_type
+    assert getattr(duplicate, slot_name) is tag
+    duplicate.add(3)
+    assert list(original) == [1, 2]
+    assert list(duplicate) == [1, 2, 3]
+
+
 def test_indexed_set_basic():
     zero2nine = IndexedSet(range(10))
     five2nine = zero2nine & IndexedSet(range(5, 15))
