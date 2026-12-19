@@ -252,6 +252,15 @@ class Stats:
         >>> mean(list(range(19)) + [949])  # 949 is an arbitrary outlier
         56.0
         """
+        # self.data may be a non-subscriptable view (e.g. dict_values)
+        # when use_copy=False, so take the first value by iteration.
+        first = next(iter(self.data))
+        if all(value == first for value in self.data):
+            # The mean of a constant sample is that value exactly;
+            # summing first can round it away (e.g. [0.1, 0.1, 0.1]
+            # would otherwise average to 0.10000000000000002, giving a
+            # nonzero variance and a z-score of -1 for the only value).
+            return float(first)
         return sum(self.data, 0.0) / len(self.data)
     mean = _StatsProperty('mean', _calc_mean)
 

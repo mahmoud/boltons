@@ -68,3 +68,24 @@ def test_format_histogram_counts_all_zero():
     from boltons.statsutils import format_histogram_counts
 
     assert format_histogram_counts([(0.0, 0), (1.0, 0)]) == '0.0: 0 |\n1.0: 0 |'
+
+
+def test_constant_sample_mean_variance_zscore():
+    # see #896: floating-point summation must not invent dispersion
+    # in a sample where every value is identical
+    stats = Stats([0.1, 0.1, 0.1])
+    assert stats.mean == 0.1
+    assert stats.variance == 0
+    assert stats.std_dev == 0
+    assert stats.get_zscore(0.1) == 0
+
+
+def test_mean_std_dev_accept_dict_values():
+    # regression: module-level helpers pass use_copy=False, so
+    # self.data can be a non-subscriptable dict_values view
+    from boltons.statsutils import mean, std_dev
+
+    values = {'a': 1, 'b': 3}.values()
+    assert mean(values) == 2.0
+    assert std_dev(values) == 1.0
+    assert Stats({1, 3}, use_copy=False).mean == 2.0
