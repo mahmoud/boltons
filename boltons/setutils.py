@@ -234,6 +234,33 @@ class IndexedSet(MutableSet):
     def __repr__(self):
         return f'{self.__class__.__name__}({list(self)!r})'
 
+    def __copy__(self):
+        """Return a shallow copy with independent set storage."""
+        ret = object.__new__(type(self))
+        ret.__dict__.update(self.__dict__)
+        # Preserve subclass slots without invoking its constructor.
+        for cls in type(self).__mro__:
+            slots = vars(cls).get('__slots__', ())
+            if isinstance(slots, str):
+                slots = (slots,)
+            for name in slots:
+                if name in ('__dict__', '__weakref__'):
+                    continue
+                if (name.startswith('__') and not name.endswith('__')
+                        and cls.__name__.lstrip('_')):
+                    name = '_' + cls.__name__.lstrip('_') + name
+                descriptor = vars(cls)[name]
+                try:
+                    value = descriptor.__get__(self, type(self))
+                except AttributeError:
+                    continue  # uninitialized slot
+                descriptor.__set__(ret, value)
+        ret.item_index_map = self.item_index_map.copy()
+        ret.item_list = self.item_list[:]
+        # Intervals are mutable too: removing an adjacent item extends one.
+        ret.dead_indices = [interval[:] for interval in self.dead_indices]
+        return ret
+
     def __eq__(self, other):
         if isinstance(other, IndexedSet):
             return len(self) == len(other) and list(self) == list(other)
