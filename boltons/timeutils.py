@@ -96,7 +96,7 @@ def dt_to_timestamp(dt):
 
 
 _NONDIGIT_RE = re.compile(r'\D')
-_ISO_TZ_RE = re.compile(r'(Z|[+-]\d{2}:?\d{2}(?::?\d{2}(?:\.\d+)?)?)$')
+_ISO_TZ_RE = re.compile(r'([Zz]|[+-]\d{2}:?\d{2}(?::?\d{2}(?:\.\d+)?)?)$')
 
 
 def isoparse(iso_str):
@@ -140,7 +140,7 @@ def isoparse(iso_str):
     if tz_match:
         iso_str = iso_str[:tz_match.start()]
         tz = tz_match.group(1)
-        if tz == 'Z':
+        if tz in ('Z', 'z'):
             tzinfo = timezone.utc
         else:
             digits = tz[1:].replace(':', '').split('.')[0]
