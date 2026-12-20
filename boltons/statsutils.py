@@ -520,12 +520,19 @@ class Stats:
         equal to, greater than or below the group's mean.
         """
         mean = self.mean
-        if self.std_dev == 0:
-            if value == mean:
+        # A constant sample has no spread, but rounding in the mean can leave a
+        # tiny positive standard deviation behind, so compare with the sample
+        # value itself rather than with the computed mean.
+        data = self.data
+        reference = data[0] if data and all(v == data[0] for v in data) else None
+        if self.std_dev == 0 or reference is not None:
+            if reference is None:
+                reference = mean
+            if value == reference:
                 return 0
-            if value > mean:
+            if value > reference:
                 return float('inf')
-            if value < mean:
+            if value < reference:
                 return float('-inf')
         return (float(value) - mean) / self.std_dev
 
