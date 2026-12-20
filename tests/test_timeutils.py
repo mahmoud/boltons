@@ -77,6 +77,15 @@ def test_isoparse_fractional_seconds():
     assert isoparse('2020-01-02T03:04:05.000001').microsecond == 1
 
 
+def test_isoparse_lowercase_designators():
+    # RFC 3339 allows the 'T' and 'Z' designators in lower case
+    assert isoparse('2020-01-02t03:04:05z') == datetime(
+        2020, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+    assert isoparse('2020-01-02T03:04:05z') == datetime(
+        2020, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+    assert isoparse('2020-01-02t03:04:05') == datetime(2020, 1, 2, 3, 4, 5)
+
+
 def test_isoparse_fraction_overprecise():
     # digits past microsecond precision (e.g. nanosecond timestamps)
     # truncate rather than raise
