@@ -286,6 +286,15 @@ def decimal_relative_time(d, other=None, ndigits=0, cardinalize=True):
         next_bound = _BOUND_DELTAS[b_idx + 1] / bunit
         if abs(rounded_diff) < next_bound:
             break
+        # With a coarse ndigits (e.g. -1), re-rounding in the next
+        # unit can collapse the value to zero (59m59s -> -60 minutes
+        # -> -0.0 hours), losing both magnitude and direction. Keep
+        # the current unit in that case.
+        next_unit = _BOUNDS[b_idx + 1][1]
+        next_rounded = round(diff_seconds
+                             / timedelta.total_seconds(next_unit), ndigits)
+        if not next_rounded:
+            break
         b_idx += 1
     if cardinalize:
         return rounded_diff, _cardinalize_time_unit(bname, abs(rounded_diff))
