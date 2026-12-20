@@ -68,3 +68,22 @@ def test_format_histogram_counts_all_zero():
     from boltons.statsutils import format_histogram_counts
 
     assert format_histogram_counts([(0.0, 0), (1.0, 0)]) == '0.0: 0 |\n1.0: 0 |'
+
+
+def test_get_zscore_constant_sample():
+    # a constant sample has no spread; the computed mean can differ from the
+    # sample value by a rounding error, which must not become a z-score
+    stats = Stats([0.1, 0.1, 0.1])
+    assert stats.mean != 0.1
+    assert stats.get_zscore(0.1) == 0
+    assert stats.get_zscore(0.2) == float("inf")
+    assert stats.get_zscore(0.0) == float("-inf")
+
+    single = Stats([5])
+    assert single.get_zscore(5) == 0
+    assert single.get_zscore(6) == float("inf")
+
+    # samples with a spread keep the ordinary z-score
+    spread = Stats([1, 2, 3])
+    assert spread.get_zscore(2) == 0
+    assert round(spread.get_zscore(3), 6) == 1.224745
