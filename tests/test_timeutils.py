@@ -3,7 +3,8 @@ from datetime import timedelta, date, datetime, timezone, tzinfo
 import pytest
 
 from boltons.timeutils import (daterange, isoparse, Eastern, dt_to_timestamp,
-                               parse_timedelta)
+                               parse_timedelta, decimal_relative_time,
+                               relative_time)
 
 
 def test_daterange_years():
@@ -75,6 +76,24 @@ def test_isoparse_fractional_seconds():
     # leading zeros in the fraction scale correctly
     assert isoparse('2020-01-02T03:04:05.051').microsecond == 51000
     assert isoparse('2020-01-02T03:04:05.000001').microsecond == 1
+
+
+def test_decimal_relative_time_promotes_after_rounding():
+    # a difference just under a boundary rounds up to the next unit, so it
+    # should be reported in that unit rather than as "60 minutes"
+    base = datetime(2026, 1, 1, 12, 0, 0)
+    assert decimal_relative_time(
+        base - timedelta(minutes=59, seconds=59), base) == (1.0, "hour")
+    assert decimal_relative_time(
+        base - timedelta(hours=23, minutes=59), base) == (1.0, "day")
+    assert decimal_relative_time(
+        base - timedelta(days=6, hours=23, minutes=59), base) == (1.0, "week")
+    assert relative_time(base - timedelta(minutes=59, seconds=59), base) == (
+        "1 hour ago")
+    # values that do not cross a boundary keep their unit
+    assert decimal_relative_time(
+        base - timedelta(minutes=30), base) == (30.0, "minutes")
+    assert decimal_relative_time(base - timedelta(hours=1), base) == (1.0, "hour")
 
 
 def test_isoparse_fraction_overprecise():
