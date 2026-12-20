@@ -780,3 +780,19 @@ def test_frange_xfrange_zero_step():
         frange(10, step=0)
     with pytest.raises(ValueError):
         list(xfrange(10, step=0))
+
+
+def test_untyped_sorted_mixed_numbers_keep_their_numeric_order():
+    # a value of another type must not split the numbers into separate
+    # groups: the comparison has to stay transitive whatever order the
+    # values arrive in
+    from decimal import Decimal
+    from itertools import permutations
+
+    from boltons.iterutils import untyped_sorted
+
+    values = [Decimal("2"), b"x", 1]
+    results = {tuple(untyped_sorted(list(p))) for p in permutations(values)}
+    assert results == {(1, Decimal("2"), b"x")}
+
+    assert untyped_sorted([3, 1.5, Decimal("2")]) == [1.5, Decimal("2"), 3]
