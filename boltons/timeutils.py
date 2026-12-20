@@ -503,6 +503,11 @@ class LocalTZInfo(tzinfo):
     :class:`datetime.tzinfo` to represent the timezone settings of the
     operating system.
 
+    This is a lightweight generalization, not a complete timezone
+    implementation. It does not interpret :attr:`datetime.datetime.fold`,
+    so it cannot reliably distinguish the two occurrences of a repeated
+    local time when clocks move back at the end of daylight saving time.
+
     For a more in-depth integration with the operating system, check
     out `tzlocal`_. It builds on `pytz`_ and implements heuristics for
     many versions of major operating systems to provide the official
