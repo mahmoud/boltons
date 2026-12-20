@@ -45,6 +45,7 @@ import time
 import codecs
 import random
 import itertools
+from numbers import Number
 from itertools import zip_longest
 from collections.abc import Mapping, Sequence, Set, ItemsView, Iterable
 
@@ -1680,8 +1681,18 @@ def untyped_sorted(iterable, key=None, reverse=False):
             try:
                 ret = obj < other
             except TypeError:
-                ret = ((type(obj).__name__, id(type(obj)), obj)
-                       < (type(other).__name__, id(type(other)), other))
+                # Numbers compare with each other numerically, so a value of
+                # another type must not split them into separate groups: the
+                # ordering below has to stay transitive, or the result depends
+                # on the order the values arrived in.
+                obj_num = isinstance(obj, Number)
+                other_num = isinstance(other, Number)
+                if obj_num and other_num:
+                    ret = obj < other
+                else:
+                    ret = ((not obj_num, type(obj).__name__, id(type(obj)), obj)
+                           < (not other_num, type(other).__name__,
+                              id(type(other)), other))
             return ret
 
     if key is not None and not callable(key):
