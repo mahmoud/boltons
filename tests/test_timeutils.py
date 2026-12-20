@@ -197,6 +197,16 @@ def test_relative_time_rounding_carries_to_next_unit():
     assert decimal_relative_time(future, base) == (-1.0, 'hour')
     assert relative_time(future, base) == '1 hour from now'
 
+    # with a coarse ndigits, promoting would re-round to zero in the
+    # next unit (59m59s -> -60 minutes -> -0.0 hours), losing the
+    # direction; the current unit is kept instead
+    assert decimal_relative_time(future, base, ndigits=-1) == (-60.0,
+                                                               'minutes')
+    assert relative_time(future, base, ndigits=-1) == '60 minutes from now'
+    past = base - timedelta(minutes=59, seconds=59)
+    assert decimal_relative_time(past, base, ndigits=-1) == (60.0, 'minutes')
+    assert relative_time(past, base, ndigits=-1) == '60 minutes ago'
+
 
 def test_us_timezone_dst_fold():
     unfolded = datetime(2011, 11, 6, 1, 30, tzinfo=Eastern, fold=0)
