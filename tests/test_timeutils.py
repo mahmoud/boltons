@@ -170,6 +170,44 @@ def test_relative_time_defaults_to_matching_timezone():
         assert relative_time(now) == '0 seconds ago'
 
 
+def test_relative_time_rounding_carries_to_next_unit():
+    # rounding up to where the next unit starts promotes to that
+    # unit: 59m59s is "1 hour ago", not "60 minutes ago" (60 minutes
+    # itself is reported as 1 hour)
+    from boltons.timeutils import decimal_relative_time, relative_time
+
+    base = datetime(2020, 1, 1, 12, 0, 0)
+    cases = [
+        (timedelta(seconds=59.6), (1.0, 'minute'), '1 minute ago'),
+        (timedelta(minutes=59, seconds=59), (1.0, 'hour'), '1 hour ago'),
+        (timedelta(hours=23, minutes=59), (1.0, 'day'), '1 day ago'),
+        (timedelta(days=6, hours=18), (1.0, 'week'), '1 week ago'),
+        (timedelta(days=59, hours=18), (2.0, 'months'), '2 months ago'),
+        # just below the carry, the unit is unchanged
+        (timedelta(minutes=59, seconds=29), (59.0, 'minutes'),
+         '59 minutes ago'),
+        (timedelta(hours=23, minutes=29), (23.0, 'hours'), '23 hours ago'),
+    ]
+    for offset, expected_drt, expected_rt in cases:
+        assert decimal_relative_time(base - offset, base) == expected_drt
+        assert relative_time(base - offset, base) == expected_rt
+
+    # future times carry the same way
+    future = base + timedelta(minutes=59, seconds=59)
+    assert decimal_relative_time(future, base) == (-1.0, 'hour')
+    assert relative_time(future, base) == '1 hour from now'
+
+    # with a coarse ndigits, promoting would re-round to zero in the
+    # next unit (59m59s -> -60 minutes -> -0.0 hours), losing the
+    # direction; the current unit is kept instead
+    assert decimal_relative_time(future, base, ndigits=-1) == (-60.0,
+                                                               'minutes')
+    assert relative_time(future, base, ndigits=-1) == '60 minutes from now'
+    past = base - timedelta(minutes=59, seconds=59)
+    assert decimal_relative_time(past, base, ndigits=-1) == (60.0, 'minutes')
+    assert relative_time(past, base, ndigits=-1) == '60 minutes ago'
+
+
 def test_us_timezone_dst_fold():
     unfolded = datetime(2011, 11, 6, 1, 30, tzinfo=Eastern, fold=0)
     folded = datetime(2011, 11, 6, 1, 30, tzinfo=Eastern, fold=1)
