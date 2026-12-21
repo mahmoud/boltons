@@ -72,6 +72,16 @@ def camel2under(camel_string):
 
     >>> camel2under('BasicParseTest')
     'basic_parse_test'
+
+    Consecutive capital letters are kept together:
+
+    >>> camel2under('HTTPServer')
+    'http_server'
+    >>> camel2under('ABC')
+    'abc'
+
+    This conversion cannot recover all word boundaries removed by
+    :func:`under2camel`.
     """
     return _camel2under_re.sub(r'_\1', camel_string).lower()
 
@@ -82,6 +92,14 @@ def under2camel(under_string):
 
     >>> under2camel('complex_tokenizer')
     'ComplexTokenizer'
+
+    The conversion can discard word boundaries and letter case, so
+    applying :func:`camel2under` may not recover the original string:
+
+    >>> under2camel('0_0'), under2camel('00')
+    ('00', '00')
+    >>> camel2under(under2camel('a_b_c'))
+    'abc'
     """
     return ''.join(w.capitalize() or '_' for w in under_string.split('_'))
 
