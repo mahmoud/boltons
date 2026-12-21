@@ -1,7 +1,7 @@
 import pytest
 
 from boltons import urlutils
-from boltons.urlutils import URL, QueryParamDict, _URL_RE, find_all_links
+from boltons.urlutils import URL, QueryParamDict, URLParseError, _URL_RE, find_all_links
 
 
 # fully quoted urls that should round trip
@@ -133,6 +133,18 @@ def test_url_copy():
 def test_invalid_port():
     with pytest.raises(ValueError):
         URL('http://reader.googlewebsite.com:neverforget')
+
+
+def test_port_out_of_range():
+    # the same 0-65535 range urllib.parse enforces
+    for bad_port in ('65536', '99999', '-1'):
+        with pytest.raises(URLParseError):
+            URL('http://example.com:%s/' % bad_port)
+
+    # the boundaries still parse
+    assert URL('http://example.com:0/').port == 0
+    assert URL('http://example.com:65535/').port == 65535
+    assert URL('http://example.com/').port is None
 
 
 def test_invalid_ipv6():
