@@ -736,6 +736,9 @@ class _ComplementSet:
     __ror__ = __or__
 
     def __ior__(self, other):
+        if type(self._included) is frozenset or type(self._excluded) is frozenset:
+            # Let binary union rebind the caller and preserve the original hash.
+            return NotImplemented
         inc, exc = _norm_args_notimplemented(other)
         if inc is NotImplemented:
             return NotImplemented
