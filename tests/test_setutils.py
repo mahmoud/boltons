@@ -6,6 +6,36 @@ from pytest import mark, raises
 from boltons.setutils import IndexedSet, _MISSING, complement
 
 
+@mark.parametrize('finite', [False, True])
+def test_frozen_complement_union_preserves_dict_key(finite):
+    key = complement(frozenset({1}))
+    if finite:
+        key = ~key
+    records = {key: 'saved'}
+    before = hash(key)
+    alias = key
+    added = 2 if finite else 1
+
+    alias |= {added}
+
+    assert records[key] == 'saved'
+    assert hash(key) == before
+    assert added not in key
+    assert added in alias
+
+
+def test_frozen_finite_union_with_complement_preserves_dict_key():
+    key = ~complement(frozenset({1, 2}))
+    records = {key: 'saved'}
+    alias = key
+
+    alias |= complement({2, 3})
+
+    assert records[key] == 'saved'
+    assert 4 in alias
+    assert 4 not in key
+
+
 def test_indexed_set_basic():
     zero2nine = IndexedSet(range(10))
     five2nine = zero2nine & IndexedSet(range(5, 15))
