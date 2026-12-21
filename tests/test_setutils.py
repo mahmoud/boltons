@@ -24,6 +24,18 @@ def test_frozen_complement_union_preserves_dict_key(finite):
     assert added in alias
 
 
+def test_frozen_finite_union_with_complement_preserves_dict_key():
+    key = ~complement(frozenset({1, 2}))
+    records = {key: 'saved'}
+    alias = key
+
+    alias |= complement({2, 3})
+
+    assert records[key] == 'saved'
+    assert 4 in alias
+    assert 4 not in key
+
+
 def test_indexed_set_basic():
     zero2nine = IndexedSet(range(10))
     five2nine = zero2nine & IndexedSet(range(5, 15))
