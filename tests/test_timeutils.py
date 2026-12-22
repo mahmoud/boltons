@@ -113,6 +113,12 @@ def test_parse_timedelta_rejects_garbage():
     assert parse_timedelta('  ') == timedelta(0)
 
 
+def test_parse_timedelta_long_whitespace():
+    # took quadratic time: every space was tried as the start of a value
+    assert parse_timedelta(' ' * 100000) == timedelta(0)
+    assert parse_timedelta('1d' + ' ' * 100000 + '-2h') == timedelta(days=1, hours=-2)
+
+
 def test_daterange_month_step_clamps_day():
     # issue #500: stepping by months from the 31st clamps to month end
     res = list(daterange(date(2020, 1, 31), date(2020, 4, 1), step=(0, 1, 0)))
