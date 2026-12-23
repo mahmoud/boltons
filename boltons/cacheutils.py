@@ -754,6 +754,8 @@ class ThresholdCounter:
         If a stronger measure of data cardinality is required,
         consider using hyperloglog.
         """
+        if not self.total:
+            return 0.0
         return float(self.get_common_count()) / self.total
 
     def __getitem__(self, key):
