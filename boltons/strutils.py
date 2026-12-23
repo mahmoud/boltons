@@ -1291,7 +1291,7 @@ def unwrap_text(text, ending='\n\n'):
         line = line.strip()
         if line:
             cur_graf.append(line)
-        else:
+        elif cur_graf:
             all_grafs.append(' '.join(cur_graf))
             cur_graf = []
     if cur_graf:
