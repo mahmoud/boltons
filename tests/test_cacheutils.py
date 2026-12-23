@@ -499,6 +499,12 @@ def test_threshold_counter():
     assert sorted(tc.items()) == [(2, 10), (5, 1)]
 
 
+def test_threshold_counter_empty_commonality():
+    tc = ThresholdCounter()
+    assert tc.total == 0
+    assert tc.get_commonality() == 0.0
+
+
 def test_threshold_counter_update_mapping_counts():
     tc = ThresholdCounter()
     tc.add('a')
