@@ -443,3 +443,15 @@ def test_args2cmd_sep():
     assert strutils.args2cmd(['aa', 'bb']) == 'aa bb'
     assert strutils.args2cmd(['aa', 'bb'], sep='|') == 'aa|bb'
     assert strutils.args2cmd(['a a', 'bb'], sep='|') == '"a a"|bb'
+
+
+def test_unwrap_text():
+    unwrap_text = strutils.unwrap_text
+
+    text = 'Short \n lines  \nwrapped\nsmall.\n\nAnother\nparagraph.'
+    assert unwrap_text(text) == 'Short lines wrapped small.\n\nAnother paragraph.'
+    assert unwrap_text('a\n\n\nb') == 'a\n\nb'
+    assert unwrap_text('a\n\n\nb', ending=None) == ['a', 'b']
+    assert unwrap_text('\n\na\nb\n\n\n') == 'a b'
+    assert unwrap_text('   \n  ') == ''
+    assert unwrap_text('   \n  ', ending=None) == []
