@@ -197,6 +197,14 @@ class Bits:
             return NotImplemented
         return Bits(self.val & other.val, max(self.len, other.len))
 
+    def __xor__(self, other):
+        if type(self) is not type(other):
+            return NotImplemented
+        return Bits(self.val ^ other.val, max(self.len, other.len))
+
+    def __invert__(self):
+        return Bits(self.val ^ ((1 << self.len) - 1), self.len)
+
     def __lshift__(self, other):
         return Bits(self.val << other, self.len + other)
 
