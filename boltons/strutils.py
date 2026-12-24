@@ -1347,7 +1347,7 @@ def human_readable_list(items: typing.Sequence[str], delimiter: str = ',', conju
 
 def ellipsize(text, max_len=160, *, ellipsis='…'):
     """Truncate *text* to at most *max_len* characters, cutting at the
-    last space before the limit and appending *ellipsis*. The returned
+    last whitespace before the limit and appending *ellipsis*. The returned
     string, ellipsis included, is never longer than *max_len*.
 
     Text short enough to fit is returned unchanged:
@@ -1355,7 +1355,7 @@ def ellipsize(text, max_len=160, *, ellipsis='…'):
     >>> ellipsize('Hello, World!', 16)
     'Hello, World!'
 
-    Longer text is cut at a space, never mid-word, and trailing
+    Longer text is cut at whitespace, never mid-word, and trailing
     punctuation at the cut is stripped:
 
     >>> ellipsize('Beautiful is better than ugly. Explicit is better.', 31)
@@ -1385,7 +1385,8 @@ def ellipsize(text, max_len=160, *, ellipsis='…'):
     if len(text) <= max_len:
         return text
     limit = max_len - len(ellipsis)
-    cut_at = text.rfind(' ', 0, limit + 1)
+    cut_at = next((i for i in range(limit, -1, -1)
+                   if text[i].isspace()), -1)
     if cut_at <= 0:
         # no space boundary available, hard-cut mid-token
         return text[:limit] + ellipsis
