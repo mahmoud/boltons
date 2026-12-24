@@ -61,8 +61,7 @@ __all__ = ['camel2under', 'under2camel', 'slugify', 'split_punct_ws',
            'human_readable_list', 'ellipsize']
 
 
-_punct_ws_str = string.punctuation + string.whitespace
-_punct_re = re.compile('[' + re.escape(_punct_ws_str) + ']+')
+_punct_re = re.compile(r'[\s' + re.escape(string.punctuation) + ']+')
 _camel2under_re = re.compile('((?<=[a-z0-9])[A-Z]|(?!^)[A-Z](?=[a-z]))')
 
 
