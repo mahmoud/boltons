@@ -7,6 +7,13 @@ import pytest
 from boltons import strutils
 
 
+def test_parse_int_list_negative():
+    assert strutils.parse_int_list('-3--1,2-3') == [-3, -2, -1, 2, 3]
+    assert strutils.parse_int_list('-2-1') == [-2, -1, 0, 1]
+    assert strutils.parse_int_list('-5, -1-1, 3') == [-5, -1, 0, 1, 3]
+    assert strutils.parse_int_list('1-3,5') == [1, 2, 3, 5]
+
+
 def test_strip_ansi():
     assert strutils.strip_ansi(
         '\x1b[0m\x1b[1;36mart\x1b[46;34m\xdc') == 'art\xdc'
