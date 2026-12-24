@@ -65,6 +65,7 @@ Learn more about `caching algorithms on Wikipedia
 
 import heapq
 import math
+import copyreg
 import weakref
 import itertools
 from operator import attrgetter
@@ -287,6 +288,24 @@ class LRI(dict):
             return self.__class__(max_size=self.max_size,
                                   values=self._get_flattened_ll()[1:],
                                   on_miss=self.on_miss)
+
+    def __reduce__(self):
+        # The lock cannot be pickled, and the linked list must not be
+        # shared between copies, so save the items in eviction order
+        # and rebuild both on restore.
+        with self._lock:
+            attrs = {k: v for k, v in self.__dict__.items()
+                     if k not in ('_lock', '_anchor', '_link_lookup')}
+            state = (attrs, self._get_flattened_ll()[1:])
+        return (copyreg.__newobj__, (type(self),), state)
+
+    def __setstate__(self, state):
+        attrs, items = state
+        self.__dict__.update(attrs)
+        self._lock = RLock()
+        self._init_ll()
+        for key, value in items:
+            LRI.__setitem__(self, key, value)
 
     def setdefault(self, key, default=None):
         with self._lock:
