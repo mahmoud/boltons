@@ -888,7 +888,7 @@ def parse_int_list(range_string, delim=',', range_delim='-'):
     *range_string*. Reverse of :func:`format_int_list`.
 
     Args:
-        range_string (str): String of comma separated positive
+        range_string (str): String of comma separated
             integers or ranges (e.g. '1,2,4-6,8'). Typical of a custom
             page range string used in printer dialogs.
         delim (char): Defaults to ','. Separates integers and
@@ -901,22 +901,28 @@ def parse_int_list(range_string, delim=',', range_delim='-'):
 
     """
     output = []
-
     for x in range_string.strip().split(delim):
-
-        # Range
-        if range_delim in x:
-            range_limits = list(map(int, x.split(range_delim)))
-            output += list(range(min(range_limits), max(range_limits)+1))
-
-        # Empty String
-        elif not x:
+        x = x.strip()
+        if not x:
             continue
-
-        # Integer
-        else:
+        try:
             output.append(int(x))
-
+            continue
+        except ValueError:
+            pass
+        # Range, allowing negative limits such as '-3--1' or '-2-1'.
+        for index in range(1, len(x)):
+            if x[index] != range_delim:
+                continue
+            try:
+                start = int(x[:index])
+                end = int(x[index + 1:])
+            except ValueError:
+                continue
+            output += list(range(min(start, end), max(start, end) + 1))
+            break
+        else:
+            raise ValueError('invalid integer range: %r' % x)
     return sorted(output)
 
 
