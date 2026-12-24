@@ -86,6 +86,6 @@ a definite set of themes have emerged:
    3. :mod:`boltons.tbutils`
 
 
-.. _heapq docs: https://docs.python.org/2/library/heapq.html#priority-queue-implementation-notes
-.. _itertools docs: https://docs.python.org/2/library/itertools.html#recipes
-.. _datetime docs: https://docs.python.org/2/library/datetime.html#tzinfo-objects
+.. _heapq docs: https://docs.python.org/3/library/heapq.html#priority-queue-implementation-notes
+.. _itertools docs: https://docs.python.org/3/library/itertools.html#itertools-recipes
+.. _datetime docs: https://docs.python.org/3/library/datetime.html#tzinfo-objects
