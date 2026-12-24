@@ -378,6 +378,13 @@ def test_slugify_backslash():
     assert strutils.split_punct_ws('a\\b]c') == ['a', 'b', 'c']
 
 
+@pytest.mark.parametrize('space', ['\u3000', '\u00a0'])
+def test_slugify_unicode_whitespace(space):
+    text = 'Hello' + space + 'World'
+    assert strutils.split_punct_ws(text) == ['Hello', 'World']
+    assert strutils.slugify(text) == 'hello_world'
+
+
 def test_strip_ansi_non_utf8_bytes():
     # cp437 block characters are not valid UTF-8
     assert strutils.strip_ansi(b'\x1b[31m\xdb\x1b[0m') == b'\xdb'
