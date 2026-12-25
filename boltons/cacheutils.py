@@ -291,21 +291,36 @@ class LRI(dict):
 
     def __reduce__(self):
         # The lock cannot be pickled, and the linked list must not be
-        # shared between copies, so save the items in eviction order
-        # and rebuild both on restore.
+        # shared between copies, so save the dict items in insertion order
+        # and the linked-list eviction order separately, and rebuild both
+        # the lock and list on restore.
+        excluded = ('_lock', '_anchor', '_link_lookup')
         with self._lock:
-            attrs = {k: v for k, v in self.__dict__.items()
-                     if k not in ('_lock', '_anchor', '_link_lookup')}
-            state = (attrs, self._get_flattened_ll()[1:])
+            attrs = {}
+            if hasattr(self, '__dict__'):
+                attrs.update({k: v for k, v in self.__dict__.items()
+                              if k not in excluded})
+            for name in copyreg._slotnames(type(self)):
+                if name in excluded:
+                    continue
+                try:
+                    attrs[name] = getattr(self, name)
+                except AttributeError:
+                    pass
+            items = list(dict.items(self))
+            order = [k for k, _ in self._get_flattened_ll()[1:]]
+            state = (attrs, items, order)
         return (copyreg.__newobj__, (type(self),), state)
 
     def __setstate__(self, state):
-        attrs, items = state
-        self.__dict__.update(attrs)
+        attrs, items, order = state
+        for name, value in attrs.items():
+            setattr(self, name, value)
         self._lock = RLock()
         self._init_ll()
-        for key, value in items:
-            LRI.__setitem__(self, key, value)
+        dict.update(self, items)
+        for key in order:
+            self._set_key_and_add_to_front_of_ll(key, dict.__getitem__(self, key))
 
     def setdefault(self, key, default=None):
         with self._lock:
