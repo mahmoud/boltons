@@ -731,6 +731,14 @@ def test_windowed_stops_reading_exhausted_source():
                                                 (2, 0, 0, 0, 0)]
 
 
+def test_windowed_padding_with_index_only_width():
+    class Width:
+        def __index__(self):
+            return 3
+
+    assert windowed([1], Width(), fill=None) == [(1, None, None)]
+
+
 def test_windowed_filled():
     assert windowed(range(4), 3) == [(0, 1, 2), (1, 2, 3)]
     assert windowed(range(4), 3, fill=None) == [(0, 1, 2), (1, 2, 3), (2, 3, None), (3, None, None)]
