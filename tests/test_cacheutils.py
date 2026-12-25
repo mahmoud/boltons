@@ -1,5 +1,6 @@
 import string
 import sys
+import threading
 from abc import abstractmethod, ABCMeta
 
 import pytest
@@ -608,3 +609,29 @@ def test_threshold_counter_non_reciprocal_threshold():
     for _ in range(20):
         tc.add('a')
     assert tc.get('a') == 20
+
+
+@pytest.mark.parametrize('cache_type', [LRI, LRU])
+def test_cache_reciprocal_update_no_deadlock(cache_type):
+    barrier = threading.Barrier(2)
+
+    class SyncedKeys(cache_type):
+        def keys(self):
+            try:
+                # line both threads up, if both can get here at once
+                barrier.wait(timeout=1)
+            except threading.BrokenBarrierError:
+                pass
+            return super().keys()
+
+    a = SyncedKeys(values={'a': 1})
+    b = SyncedKeys(values={'b': 2})
+    threads = [threading.Thread(target=a.update, args=(b,), daemon=True),
+               threading.Thread(target=b.update, args=(a,), daemon=True)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+
+    assert not any(thread.is_alive() for thread in threads)
+    assert a == b == {'a': 1, 'b': 2}
