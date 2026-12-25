@@ -65,6 +65,7 @@ Learn more about `caching algorithms on Wikipedia
 
 import heapq
 import math
+import copyreg
 import weakref
 import itertools
 from operator import attrgetter
@@ -287,6 +288,39 @@ class LRI(dict):
             return self.__class__(max_size=self.max_size,
                                   values=self._get_flattened_ll()[1:],
                                   on_miss=self.on_miss)
+
+    def __reduce__(self):
+        # The lock cannot be pickled, and the linked list must not be
+        # shared between copies, so save the dict items in insertion order
+        # and the linked-list eviction order separately, and rebuild both
+        # the lock and list on restore.
+        excluded = ('_lock', '_anchor', '_link_lookup')
+        with self._lock:
+            attrs = {}
+            if hasattr(self, '__dict__'):
+                attrs.update({k: v for k, v in self.__dict__.items()
+                              if k not in excluded})
+            for name in copyreg._slotnames(type(self)):
+                if name in excluded:
+                    continue
+                try:
+                    attrs[name] = getattr(self, name)
+                except AttributeError:
+                    pass
+            items = list(dict.items(self))
+            order = [k for k, _ in self._get_flattened_ll()[1:]]
+            state = (attrs, items, order)
+        return (copyreg.__newobj__, (type(self),), state)
+
+    def __setstate__(self, state):
+        attrs, items, order = state
+        for name, value in attrs.items():
+            setattr(self, name, value)
+        self._lock = RLock()
+        self._init_ll()
+        dict.update(self, items)
+        for key in order:
+            self._set_key_and_add_to_front_of_ll(key, dict.__getitem__(self, key))
 
     def setdefault(self, key, default=None):
         with self._lock:

@@ -1,3 +1,5 @@
+import pickle
+import copy
 import string
 import sys
 from abc import abstractmethod, ABCMeta
@@ -608,3 +610,66 @@ def test_threshold_counter_non_reciprocal_threshold():
     for _ in range(20):
         tc.add('a')
     assert tc.get('a') == 20
+
+
+class _SlottedLRU(LRU):
+    __slots__ = ('tag',)
+
+
+@pytest.mark.parametrize('cache_type', [LRI, LRU])
+@pytest.mark.parametrize('duplicate', [
+    copy.copy,
+    copy.deepcopy,
+    lambda cache: pickle.loads(pickle.dumps(cache)),
+])
+def test_cache_copy_and_pickle(cache_type, duplicate):
+    cache = cache_type(max_size=2, values={'a': 1, 'b': 2})
+    cache['a']  # a hit, which makes 'b' the oldest entry in an LRU
+
+    clone = duplicate(cache)
+
+    assert type(clone) is cache_type
+    assert clone == cache
+    assert list(clone) == list(cache)
+    assert clone.hit_count == 1
+    assert clone._get_flattened_ll() == cache._get_flattened_ll()
+
+    # the two caches must not share any internal state
+    before = cache._get_flattened_ll()
+    clone['c'] = 3
+    assert len(clone) == 2
+    assert cache._get_flattened_ll() == before
+    assert 'c' not in cache
+
+
+@pytest.mark.parametrize('duplicate', [
+    copy.copy,
+    copy.deepcopy,
+    lambda cache: pickle.loads(pickle.dumps(cache)),
+])
+def test_cache_copy_and_pickle_preserves_popitem_order(duplicate):
+    cache = LRU(max_size=2, values={'a': 1, 'b': 2})
+    cache['a']  # moves 'a' in the linked list without changing dict order
+
+    clone = duplicate(cache)
+
+    assert list(clone) == ['a', 'b']
+    assert clone.popitem() == cache.popitem() == ('b', 2)
+
+
+@pytest.mark.parametrize('duplicate', [
+    copy.copy,
+    copy.deepcopy,
+    lambda cache: pickle.loads(pickle.dumps(cache)),
+])
+def test_cache_copy_and_pickle_preserves_slots(duplicate):
+    cache = _SlottedLRU(max_size=2, values={'a': 1, 'b': 2})
+    cache.tag = 'west'
+    cache['a']
+
+    clone = duplicate(cache)
+
+    assert type(clone) is _SlottedLRU
+    assert clone.tag == 'west'
+    assert list(clone) == list(cache)
+    assert clone._get_flattened_ll() == cache._get_flattened_ll()
