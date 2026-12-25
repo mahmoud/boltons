@@ -713,6 +713,32 @@ def test_pairwise_filled():
     assert list(pairwise_iter(range(4), end=None)) == [(0, 1), (1, 2), (2, 3), (3, None)]
 
 
+def test_windowed_stops_reading_exhausted_source():
+    class Empty:
+        calls = 0
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            self.calls += 1
+            raise StopIteration
+
+    src = Empty()
+    assert list(windowed_iter(src, 32, fill=None)) == []
+    assert src.calls <= 32
+    assert windowed(iter([1, 2]), 5, fill=0) == [(1, 2, 0, 0, 0),
+                                                (2, 0, 0, 0, 0)]
+
+
+def test_windowed_padding_with_index_only_width():
+    class Width:
+        def __index__(self):
+            return 3
+
+    assert windowed([1], Width(), fill=None) == [(1, None, None)]
+
+
 def test_windowed_filled():
     assert windowed(range(4), 3) == [(0, 1, 2), (1, 2, 3)]
     assert windowed(range(4), 3, fill=None) == [(0, 1, 2), (1, 2, 3), (2, 3, None), (3, None, None)]

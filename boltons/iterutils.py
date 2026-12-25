@@ -542,11 +542,14 @@ def windowed_iter(src, size, fill=_UNSET):
         return zip(*tees)
 
     for i, t in enumerate(tees):
-        for _ in range(i):
-            try:
+        try:
+            for _ in range(i):
                 next(t)
-            except StopIteration:
-                continue
+        except StopIteration:
+            # Later offsets are also past the end. Keep their columns
+            # for padding without advancing any more copies of src.
+            tees = tees[:i] + ((),) * (len(tees) - i)
+            break
     return zip_longest(*tees, fillvalue=fill)
 
 
