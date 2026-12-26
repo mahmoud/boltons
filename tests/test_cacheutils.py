@@ -619,7 +619,7 @@ def test_cache_reciprocal_update_no_deadlock(cache_type):
         def keys(self):
             try:
                 # line both threads up, if both can get here at once
-                barrier.wait(timeout=1)
+                barrier.wait(timeout=5)
             except threading.BrokenBarrierError:
                 pass
             return super().keys()
@@ -631,7 +631,9 @@ def test_cache_reciprocal_update_no_deadlock(cache_type):
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(timeout=5)
+        thread.join(timeout=10)
 
     assert not any(thread.is_alive() for thread in threads)
+    # a broken barrier means the updates never overlapped, so nothing was tested
+    assert not barrier.broken
     assert a == b == {'a': 1, 'b': 2}
