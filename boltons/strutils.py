@@ -362,6 +362,10 @@ def a10n(string):
 ANSI_SEQUENCES = re.compile(r'''
     \x1B            # Sequence starts with ESC, i.e. hex 0x1B
     (?:
+        \][^\x07\x1B]*(?:\x07|\x1B\\)
+                    # OSC sequences (hyperlinks, window titles), ended by
+                    # BEL or ST (ESC \). Unterminated OSC falls through.
+    |               # Or
         [@-Z\\-_]   # Second byte:
                     #   all 0x40–0x5F range but CSI char, i.e ASCII @A–Z\]^_
     |               # Or
