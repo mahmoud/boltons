@@ -1668,6 +1668,11 @@ def untyped_sorted(iterable, key=None, reverse=False):
        explicitly unorderable objects.
 
     """
+    from decimal import Decimal
+    from numbers import Real
+
+    real_types = (Real, Decimal)
+
     class _Wrapper:
         slots = ('obj',)
 
@@ -1680,6 +1685,10 @@ def untyped_sorted(iterable, key=None, reverse=False):
             try:
                 ret = obj < other
             except TypeError:
+                obj_is_real = isinstance(obj, real_types)
+                other_is_real = isinstance(other, real_types)
+                if obj_is_real != other_is_real:
+                    return obj_is_real
                 ret = ((type(obj).__name__, id(type(obj)), obj)
                        < (type(other).__name__, id(type(other)), other))
             return ret

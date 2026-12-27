@@ -780,3 +780,13 @@ def test_frange_xfrange_zero_step():
         frange(10, step=0)
     with pytest.raises(ValueError):
         list(xfrange(10, step=0))
+
+
+def test_untyped_sorted_orders_real_numbers_across_unorderable_values():
+    from decimal import Decimal
+    from itertools import permutations
+    from boltons.iterutils import untyped_sorted
+
+    for values in permutations([Decimal("2"), b"x", 1]):
+        assert untyped_sorted(values) == [1, Decimal("2"), b"x"]
+        assert untyped_sorted(values, reverse=True) == [b"x", Decimal("2"), 1]
