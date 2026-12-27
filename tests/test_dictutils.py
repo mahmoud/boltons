@@ -678,3 +678,11 @@ def test_frozendict_api():
 
     import copy
     assert copy.copy(fd) is fd
+
+
+def test_update_extend_kwargs():
+    omd = OMD([('a', 1)])
+    omd.update_extend({'b': 2}, c=3)
+    assert omd.todict() == {'a': 1, 'b': 2, 'c': 3}
+    omd.update_extend(a=4)
+    assert omd.getlist('a') == [1, 4]
