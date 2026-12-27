@@ -80,7 +80,8 @@ except ImportError:
 PREV, NEXT, KEY, VALUE, SPREV, SNEXT = range(6)
 
 
-__all__ = ['MultiDict', 'OMD', 'OrderedMultiDict', 'OneToOne', 'ManyToMany', 'subdict', 'FrozenDict']
+__all__ = ['MultiDict', 'OMD', 'OrderedMultiDict', 'OneToOne', 'ManyToMany',
+           'subdict', 'get_all', 'FrozenDict']
 
 
 class OrderedMultiDict(dict):
@@ -1061,6 +1062,29 @@ def subdict(d, keep=None, drop=None):
     keys = set(keep) - set(drop)
 
     return type(d)([(k, v) for k, v in d.items() if k in keys])
+
+
+def get_all(*args, **defaults):
+    """get_all(mapping, **defaults)
+
+    Return a new dict with just the requested keys, in keyword order.
+    Each keyword supplies the default for a missing key, as with
+    :meth:`dict.get`. Pass the source mapping as a positional argument
+    so that even ``mapping`` can be requested as a key.
+
+    >>> params = {'page': 0, 'sort': 'date', 'debug': True}
+    >>> get_all(params, page=1, limit=20, sort='name')
+    {'page': 0, 'limit': 20, 'sort': 'date'}
+
+    To omit missing keys instead, see :func:`subdict`.
+    """
+    if len(args) != 1:
+        raise TypeError('get_all expected 1 argument, got %s' % len(args))
+
+    get = args[0].get
+    for key, default in defaults.items():
+        defaults[key] = get(key, default)
+    return defaults
 
 
 class FrozenHashError(TypeError):

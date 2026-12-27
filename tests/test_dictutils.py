@@ -1,6 +1,9 @@
 import sys
+from collections import defaultdict
+
 import pytest
 
+from boltons import dictutils
 from boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict, subdict, FrozenHashError
 from boltons.urlutils import QueryParamDict
 
@@ -411,6 +414,26 @@ def test_subdict_keep_type():
     omd = OMD({'a': 'A'})
     assert subdict(omd) == omd
     assert type(subdict(omd)) is OMD
+
+
+def test_get_all():
+    source = defaultdict(list, page=0, verbose=False, query='', tag=None, extra=1)
+    defaults = dict(query='all', page=1, verbose=True, tag='news', limit=10)
+    result = dictutils.get_all(source, **defaults)
+    assert list(result.items()) == [('query', ''), ('page', 0), ('verbose', False),
+                                   ('tag', None), ('limit', 10)]
+    assert 'limit' not in source
+    assert defaults['page'] == 1
+    assert dictutils.get_all(source) == {}
+
+
+def test_get_all_parameter_names_are_valid_keys():
+    result = dictutils.get_all({'mapping': 2}, mapping=1, args=3, defaults=4)
+    assert result == {'mapping': 2, 'args': 3, 'defaults': 4}
+    with pytest.raises(TypeError):
+        dictutils.get_all(mapping={})
+    with pytest.raises(TypeError):
+        dictutils.get_all({}, {})
 
 
 def test_one_to_one():
