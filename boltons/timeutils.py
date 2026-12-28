@@ -55,6 +55,7 @@ import time
 import bisect
 import calendar
 import operator
+from decimal import Decimal
 from datetime import tzinfo, timedelta, date, datetime, timezone
 
 
@@ -310,7 +311,12 @@ def relative_time(d, other=None, ndigits=0):
     phrase = 'ago'
     if drt < 0:
         phrase = 'from now'
-    return f'{abs(drt):g} {unit} {phrase}'
+    # The value is already rounded. Use fixed-point notation without
+    # imposing another precision limit or exposing float rounding noise.
+    amount = format(Decimal(str(abs(drt))), 'f')
+    if '.' in amount:
+        amount = amount.rstrip('0').rstrip('.')
+    return f'{amount} {unit} {phrase}'
 
 
 def strpdate(string, format):
