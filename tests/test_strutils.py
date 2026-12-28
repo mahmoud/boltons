@@ -443,3 +443,11 @@ def test_args2cmd_sep():
     assert strutils.args2cmd(['aa', 'bb']) == 'aa bb'
     assert strutils.args2cmd(['aa', 'bb'], sep='|') == 'aa|bb'
     assert strutils.args2cmd(['a a', 'bb'], sep='|') == '"a a"|bb'
+
+
+@pytest.mark.parametrize('space', ['\u3000', '\u00a0'])
+def test_slugify_unicode_whitespace(space):
+    text = f'你好{space}世界'
+    assert strutils.slugify(text) == '你好_世界'
+    assert strutils.split_punct_ws(text) == ['你好', '世界']
+    assert strutils.slugify(f'A{space}! B', delim='-') == 'a-b'
