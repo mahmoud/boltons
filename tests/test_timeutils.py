@@ -156,6 +156,20 @@ def test_daterange_datetime_hourly():
                      datetime(2020, 1, 1, 6), datetime(2020, 1, 1, 9)]
 
 
+def test_relative_time_decimal_precision():
+    from boltons.timeutils import relative_time
+
+    now = datetime(2026, 1, 1)
+    later = now + timedelta(seconds=1, microseconds=1)
+    assert relative_time(now, later, ndigits=6) == '1.000001 seconds ago'
+    assert relative_time(later, now, ndigits=6) == '1.000001 seconds from now'
+    assert relative_time(now, later) == '1 second ago'
+    tiny = now + timedelta(microseconds=1)
+    assert relative_time(now, tiny, ndigits=6) == '0.000001 seconds ago'
+    whole = now + timedelta(seconds=10)
+    assert relative_time(now, whole, ndigits=6) == '10 seconds ago'
+
+
 def test_relative_time_defaults_to_matching_timezone():
     from datetime import datetime, timedelta, timezone
     from boltons.timeutils import decimal_relative_time, relative_time
