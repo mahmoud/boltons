@@ -1078,9 +1078,18 @@ class FrozenDict(dict):
 
     Because FrozenDict is a :class:`dict` subtype, it automatically
     works everywhere a dict would, including JSON serialization.
+    As with :class:`frozenset`, calling ``__init__`` on an existing
+    instance has no effect.
 
     """
     __slots__ = ('_hash',)
+
+    def __init__(*a, **kw):
+        self = a[0]  # keep all keyword names available as dictionary keys
+        if hasattr(self, '_hash'):
+            return
+        dict.__init__(*a, **kw)
+        self._hash = None  # initialized, but not yet hashed
 
     def updated(self, *a, **kw):
         """Make a copy and add items from a dictionary or iterable (and/or
@@ -1107,6 +1116,8 @@ class FrozenDict(dict):
         try:
             ret = self._hash
         except AttributeError:
+            ret = None
+        if ret is None:
             try:
                 ret = self._hash = hash(frozenset(self.items()))
             except Exception as e:
