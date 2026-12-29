@@ -117,6 +117,33 @@ def test_bits():
         Bits('101'))
 
 
+def test_bits_immutable():
+    # Assignment to val/len breaks hash/set membership (issue #870).
+    bits = Bits.from_int(0)
+    members = {bits}
+    assert bits in members
+
+    with raises(AttributeError):
+        bits.val = 1
+    with raises(AttributeError):
+        bits.len = 8
+
+    # unchanged and still findable
+    assert bits.val == 0
+    assert bits.len == 1
+    assert bits in members
+    assert next(iter(members)) is bits
+
+
+def test_bits_pickle_compat_old_state():
+    # Pre-rename pickles stored slots as val/len.
+    b = Bits.__new__(Bits)
+    b.__setstate__({'val': 5, 'len': 3})
+    assert b == Bits('101')
+    assert b.val == 5 and b.len == 3
+
+
+
 def test_bits_len_bound():
     # The largest value representable in n bits is 2 ** n - 1, so 2 ** n must
     # be rejected rather than silently producing an over-long Bits.

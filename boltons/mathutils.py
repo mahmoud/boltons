@@ -135,7 +135,17 @@ class Bits:
     * hex/bin string -- good for human readability
 
     '''
-    __slots__ = ('val', 'len')
+    __slots__ = ('_val', '_len')
+
+    @property
+    def val(self):
+        'The integer value of the bit-string. Read-only: Bits are immutable.'
+        return self._val
+
+    @property
+    def len(self):
+        'The number of bits. Read-only: Bits are immutable.'
+        return self._len
 
     def __init__(self, val=0, len_=None):
         if type(val) is not int:
@@ -165,8 +175,29 @@ class Bits:
             raise ValueError(f'Bits length must be non-negative, not {len_!r}')
         if val >= 2 ** len_:
             raise ValueError(f'value {val} cannot be represented with {len_} bits')
-        self.val = val  # data is stored internally as integer
-        self.len = len_
+        self._val = val  # data is stored internally as integer
+        self._len = len_
+
+    def __getstate__(self):
+        # Keep pickle stable and explicit across slot rename.
+        return {'_val': self._val, '_len': self._len}
+
+    def __setstate__(self, state):
+        # Accept both new and pre-rename slot names (val/len) for compat.
+        if isinstance(state, tuple):
+            # (dict_state, slots_state) form used by some subclass pickles
+            dict_state, slots_state = state
+            state = dict(slots_state or {})
+            if dict_state:
+                self.__dict__.update(dict_state)
+        if not isinstance(state, dict):
+            raise TypeError(f'invalid Bits pickle state: {type(state).__name__}')
+        val = state.get('_val', state.get('val'))
+        len_ = state.get('_len', state.get('len'))
+        if val is None or len_ is None:
+            raise ValueError('pickle state is missing val/len')
+        self._val = val
+        self._len = len_
 
     def __getitem__(self, k):
         if type(k) is slice:
