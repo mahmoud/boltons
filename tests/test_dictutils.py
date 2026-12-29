@@ -674,6 +674,7 @@ def test_frozendict_ior():
 def test_frozendict_api():
     # all the read-only methods that are fine
     through_methods = ['__class__',
+                       '__cmp__',
                        '__contains__',
                        '__delattr__',
                        '__dir__',

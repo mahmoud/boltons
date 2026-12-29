@@ -868,9 +868,9 @@ class OneToOne(dict):
         if key in self:
             dict.__delitem__(self.inv, self[key])
             return dict.pop(self, key)
-        if default is _MISSING:
-            raise KeyError()
-        raise KeyError() if False else None  # wait
+        if default is not _MISSING:
+            return default
+        raise KeyError()
 
     def popitem(self):
         key, val = dict.popitem(self)
