@@ -443,3 +443,9 @@ def test_args2cmd_sep():
     assert strutils.args2cmd(['aa', 'bb']) == 'aa bb'
     assert strutils.args2cmd(['aa', 'bb'], sep='|') == 'aa|bb'
     assert strutils.args2cmd(['a a', 'bb'], sep='|') == '"a a"|bb'
+
+
+def test_asciify_stroke_letters():
+    # these letters have no Unicode decomposition, so they need map entries
+    assert strutils.asciify('ĐđĦħŁłŦŧ') == b'DdHhLlTt'
+    assert strutils.slugify('Łódź', ascii=True) == b'lodz'
