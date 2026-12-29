@@ -1,6 +1,7 @@
+import math
+import pickle
 from pytest import raises
 from boltons.mathutils import clamp, ceil, floor, Bits
-import math
 
 INF, NAN = float('inf'), float('nan')
 
@@ -141,6 +142,28 @@ def test_bits_pickle_compat_old_state():
     b.__setstate__({'val': 5, 'len': 3})
     assert b == Bits('101')
     assert b.val == 5 and b.len == 3
+
+
+class _TaggedBits(Bits):
+    __slots__ = ('label',)
+
+
+def test_bits_pickle_subclass_slots_roundtrip():
+    # Subclass slots must survive pickle roundtrip (#870 review).
+    x = _TaggedBits('00000011')
+    x.label = 'sample'
+    y = pickle.loads(pickle.dumps(x, protocol=5))
+    assert y.val == 3
+    assert y.len == 8
+    assert y.label == 'sample'
+
+
+def test_bits_pickle_subclass_slots_old_state():
+    # Old/pre-rename subclass state must preserve extra slots.
+    b = _TaggedBits.__new__(_TaggedBits)
+    b.__setstate__((None, {'val': 3, 'len': 8, 'label': 'sample'}))
+    assert b.val == 3 and b.len == 8
+    assert b.label == 'sample'
 
 
 

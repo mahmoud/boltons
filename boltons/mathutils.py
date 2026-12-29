@@ -179,25 +179,46 @@ class Bits:
         self._len = len_
 
     def __getstate__(self):
-        # Keep pickle stable and explicit across slot rename.
-        return {'_val': self._val, '_len': self._len}
+        # Preserve all slot values (including subclass slots) plus instance
+        # dict, so pickles round-trip for subclasses (#870 review).
+        slot_state = {}
+        for cls in type(self).__mro__:
+            slots = getattr(cls, '__slots__', ())
+            if isinstance(slots, str):
+                slots = (slots,)
+            for slot in slots:
+                if slot == '__dict__':
+                    continue
+                name = slot
+                if name.startswith('__') and not name.endswith('__'):
+                    name = f'_{cls.__name__}{name}'
+                try:
+                    slot_state[name] = object.__getattribute__(self, name)
+                except AttributeError:
+                    pass
+        dict_state = self.__dict__.copy() if hasattr(self, '__dict__') else None
+        return (dict_state, slot_state)
 
     def __setstate__(self, state):
         # Accept both new and pre-rename slot names (val/len) for compat.
-        if isinstance(state, tuple):
-            # (dict_state, slots_state) form used by some subclass pickles
-            dict_state, slots_state = state
-            state = dict(slots_state or {})
-            if dict_state:
-                self.__dict__.update(dict_state)
-        if not isinstance(state, dict):
+        if isinstance(state, tuple) and len(state) == 2:
+            dict_state, slot_state = state
+            slot_state = dict(slot_state or {})
+        elif isinstance(state, dict):
+            dict_state, slot_state = None, dict(state)
+        else:
             raise TypeError(f'invalid Bits pickle state: {type(state).__name__}')
-        val = state.get('_val', state.get('val'))
-        len_ = state.get('_len', state.get('len'))
-        if val is None or len_ is None:
+        # compat: pre-rename pickles stored public slot names
+        if '_val' not in slot_state and 'val' in slot_state:
+            slot_state['_val'] = slot_state.pop('val')
+        if '_len' not in slot_state and 'len' in slot_state:
+            slot_state['_len'] = slot_state.pop('len')
+        for k, v in slot_state.items():
+            object.__setattr__(self, k, v)
+        if dict_state:
+            self.__dict__.update(dict_state)
+        if not hasattr(self, '_val') or not hasattr(self, '_len'):
             raise ValueError('pickle state is missing val/len')
-        self._val = val
-        self._len = len_
 
     def __getitem__(self, k):
         if type(k) is slice:
