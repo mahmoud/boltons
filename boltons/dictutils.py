@@ -1117,8 +1117,10 @@ class FrozenDict(dict):
 
         return ret
 
-    def __copy__(self):
+    def copy(self):
         return self  # immutable types don't copy, see tuple's behavior
+
+    __copy__ = copy
 
     # block everything else
     def _raise_frozen_typeerror(self, *a, **kw):

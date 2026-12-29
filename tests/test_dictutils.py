@@ -650,7 +650,6 @@ def test_frozendict_api():
                        '__setattr__',
                        '__sizeof__',
                        '__str__',
-                       'copy',
                        'get',
                        'has_key',
                        'items',
@@ -678,3 +677,5 @@ def test_frozendict_api():
 
     import copy
     assert copy.copy(fd) is fd
+    assert fd.copy() is fd
+    assert hash(FrozenDict({'a': 1}).copy()) == hash(FrozenDict({'a': 1}))
