@@ -612,6 +612,56 @@ def test_frozendict():
     return
 
 
+@pytest.mark.parametrize('data', [{}, {'a': 1}])
+@pytest.mark.parametrize('hashed', [False, True])
+@pytest.mark.parametrize('args, kwargs', [
+    (({'a': 2, 'new': 3},), {}),
+    (([('a', 2), ('new', 3)],), {}),
+    ((), {'a': 2, 'new': 3}),
+])
+def test_frozendict_reinitialization(data, hashed, args, kwargs):
+    fd = FrozenDict(data)
+    expected = FrozenDict(data)
+    if hashed:
+        records = {fd: 'saved'}
+        members = {fd}
+
+    # Like frozenset.__init__, repeated initialization must not mutate.
+    fd.__init__(*args, **kwargs)
+
+    assert fd == expected
+    assert hash(fd) == hash(expected)
+    if hashed:
+        assert records[expected] == 'saved'
+        assert expected in members
+
+
+def test_frozendict_reinitialization_preserves_hash_error():
+    fd = FrozenDict({'a': []})
+    with pytest.raises(FrozenHashError) as original:
+        hash(fd)
+
+    fd.__init__({'a': 1})
+
+    assert fd == {'a': []}
+    with pytest.raises(FrozenHashError) as repeated:
+        hash(fd)
+    assert repeated.value is original.value
+
+
+def test_frozendict_initialization_compatibility():
+    # All keyword names remain mapping entries, including Python parameter names.
+    fd = FrozenDict(self=1, args=2, kwargs=3)
+    assert fd == {'self': 1, 'args': 2, 'kwargs': 3}
+    assert FrozenDict(iter([('a', 1)]), b=2) == {'a': 1, 'b': 2}
+
+    class NamedFrozenDict(FrozenDict):
+        def __init__(self, value):
+            super().__init__({'value': value})
+
+    assert NamedFrozenDict(42) == {'value': 42}
+
+
 @pytest.mark.skipif(sys.version_info < (3, 9), reason="requires python3.9 or higher")
 def test_frozendict_ior():
     data = {'a': 'A', 'b': 'B'}
@@ -624,7 +674,6 @@ def test_frozendict_ior():
 def test_frozendict_api():
     # all the read-only methods that are fine
     through_methods = ['__class__',
-                       '__cmp__',
                        '__contains__',
                        '__delattr__',
                        '__dir__',
