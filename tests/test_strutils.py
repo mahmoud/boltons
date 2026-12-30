@@ -443,3 +443,10 @@ def test_args2cmd_sep():
     assert strutils.args2cmd(['aa', 'bb']) == 'aa bb'
     assert strutils.args2cmd(['aa', 'bb'], sep='|') == 'aa|bb'
     assert strutils.args2cmd(['a a', 'bb'], sep='|') == '"a a"|bb'
+
+
+def test_strip_ansi_osc():
+    assert strutils.strip_ansi('\x1b]8;;http://x\x07link\x1b]8;;\x07') == 'link'
+    assert strutils.strip_ansi('\x1b]8;;http://x\x1b\\link\x1b]8;;\x1b\\') == 'link'
+    assert strutils.strip_ansi('\x1b]0;title\x07text') == 'text'
+    assert strutils.strip_ansi(b'\x1b]0;title\x07text') == b'text'
