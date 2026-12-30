@@ -1,4 +1,6 @@
-from boltons.statsutils import Stats, mode
+import pytest
+
+from boltons.statsutils import Stats, median_abs_dev, mode
 
 
 def test_stats_basic():
@@ -9,6 +11,25 @@ def test_stats_basic():
     assert da.skewness == 0
     assert round(da.kurtosis, 1) == 1.9
     assert da.median == 9.5
+
+
+@pytest.mark.parametrize('offset', [0, 10**16, -10**16])
+@pytest.mark.parametrize('values, expected', [
+    ([2, 0, 1], 1.0),
+    ([0, 1], 0.5),
+    ([0, 2, 3, 7], 1.5),
+])
+def test_median_abs_dev_integer_offset(values, offset, expected):
+    # Translating the sample must not change its dispersion (see #769).
+    data = [offset + v for v in values]
+    stats = Stats(data)
+    assert median_abs_dev(data) == expected
+    assert stats.median_abs_dev == stats.mad == expected
+    assert isinstance(stats.mad, float)
+
+
+def test_median_abs_dev_empty_iterator():
+    assert median_abs_dev(iter([])) == 0.0
 
 
 def test_pearson_type_covers_kappa_ge_zero():

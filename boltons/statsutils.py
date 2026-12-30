@@ -380,6 +380,14 @@ class Stats:
         """
         global median  # defined elsewhere in this file
         sorted_vals = self._get_sorted_data()
+        if sorted_vals and all(isinstance(v, int) for v in sorted_vals):
+            # Work in doubled units so even a half-integer median stays
+            # exact until after subtracting the center from each value.
+            n = len(sorted_vals)
+            lo, hi = (n - 1) // 2, n // 2
+            twice_median = sorted_vals[lo] + sorted_vals[hi]
+            deviations = sorted(abs(2 * v - twice_median) for v in sorted_vals)
+            return (deviations[lo] + deviations[hi]) / 4
         x = float(median(sorted_vals))
         return median([abs(x - v) for v in sorted_vals])
     median_abs_dev = _StatsProperty('median_abs_dev', _calc_median_abs_dev)
