@@ -1,3 +1,4 @@
+import copy
 import math
 import pickle
 from pytest import raises
@@ -164,6 +165,36 @@ def test_bits_pickle_subclass_slots_old_state():
     b.__setstate__((None, {'val': 3, 'len': 8, 'label': 'sample'}))
     assert b.val == 3 and b.len == 8
     assert b.label == 'sample'
+
+
+class _WeakrefBits(Bits):
+    __slots__ = ('label', '__weakref__')
+
+
+def test_bits_pickle_subclass_weakref_slot():
+    # __weakref__ slot must not break copy/pickle (#936 review).
+    x = _WeakrefBits('00000011')
+    x.label = 'sample'
+    y = copy.copy(x)
+    assert y.val == 3 and y.len == 8 and y.label == 'sample'
+    z = pickle.loads(pickle.dumps(x, protocol=5))
+    assert z.val == 3 and z.len == 8 and z.label == 'sample'
+
+
+class _PrivateBits(Bits):
+    __slots__ = ('__label',)
+
+
+def test_bits_pickle_subclass_mangled_private_slot():
+    # Mangled private slot names must round-trip (#936 review).
+    x = _PrivateBits('00000011')
+    x._PrivateBits__label = 'sample'
+    y = copy.copy(x)
+    assert y.val == 3 and y.len == 8
+    assert y._PrivateBits__label == 'sample'
+    z = pickle.loads(pickle.dumps(x, protocol=5))
+    assert z.val == 3 and z.len == 8
+    assert z._PrivateBits__label == 'sample'
 
 
 

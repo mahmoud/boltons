@@ -178,29 +178,9 @@ class Bits:
         self._val = val  # data is stored internally as integer
         self._len = len_
 
-    def __getstate__(self):
-        # Preserve all slot values (including subclass slots) plus instance
-        # dict, so pickles round-trip for subclasses (#870 review).
-        slot_state = {}
-        for cls in type(self).__mro__:
-            slots = getattr(cls, '__slots__', ())
-            if isinstance(slots, str):
-                slots = (slots,)
-            for slot in slots:
-                if slot == '__dict__':
-                    continue
-                name = slot
-                if name.startswith('__') and not name.endswith('__'):
-                    name = f'_{cls.__name__}{name}'
-                try:
-                    slot_state[name] = object.__getattribute__(self, name)
-                except AttributeError:
-                    pass
-        dict_state = self.__dict__.copy() if hasattr(self, '__dict__') else None
-        return (dict_state, slot_state)
-
     def __setstate__(self, state):
         # Accept both new and pre-rename slot names (val/len) for compat.
+        # Default pickle state for slotted objects is (dict_state, slot_state).
         if isinstance(state, tuple) and len(state) == 2:
             dict_state, slot_state = state
             slot_state = dict(slot_state or {})
@@ -214,7 +194,11 @@ class Bits:
         if '_len' not in slot_state and 'len' in slot_state:
             slot_state['_len'] = slot_state.pop('len')
         for k, v in slot_state.items():
-            object.__setattr__(self, k, v)
+            try:
+                object.__setattr__(self, k, v)
+            except AttributeError:
+                # e.g. __weakref__ when no weakref exists; skip safely
+                pass
         if dict_state:
             self.__dict__.update(dict_state)
         if not hasattr(self, '_val') or not hasattr(self, '_len'):
