@@ -135,7 +135,17 @@ class Bits:
     * hex/bin string -- good for human readability
 
     '''
-    __slots__ = ('val', 'len')
+    __slots__ = ('_val', '_len')
+
+    @property
+    def val(self):
+        'The integer value of the bit-string. Read-only: Bits are immutable.'
+        return self._val
+
+    @property
+    def len(self):
+        'The number of bits. Read-only: Bits are immutable.'
+        return self._len
 
     def __init__(self, val=0, len_=None):
         if type(val) is not int:
@@ -165,8 +175,34 @@ class Bits:
             raise ValueError(f'Bits length must be non-negative, not {len_!r}')
         if val >= 2 ** len_:
             raise ValueError(f'value {val} cannot be represented with {len_} bits')
-        self.val = val  # data is stored internally as integer
-        self.len = len_
+        self._val = val  # data is stored internally as integer
+        self._len = len_
+
+    def __setstate__(self, state):
+        # Accept both new and pre-rename slot names (val/len) for compat.
+        # Default pickle state for slotted objects is (dict_state, slot_state).
+        if isinstance(state, tuple) and len(state) == 2:
+            dict_state, slot_state = state
+            slot_state = dict(slot_state or {})
+        elif isinstance(state, dict):
+            dict_state, slot_state = None, dict(state)
+        else:
+            raise TypeError(f'invalid Bits pickle state: {type(state).__name__}')
+        # compat: pre-rename pickles stored public slot names
+        if '_val' not in slot_state and 'val' in slot_state:
+            slot_state['_val'] = slot_state.pop('val')
+        if '_len' not in slot_state and 'len' in slot_state:
+            slot_state['_len'] = slot_state.pop('len')
+        for k, v in slot_state.items():
+            try:
+                object.__setattr__(self, k, v)
+            except AttributeError:
+                # e.g. __weakref__ when no weakref exists; skip safely
+                pass
+        if dict_state:
+            self.__dict__.update(dict_state)
+        if not hasattr(self, '_val') or not hasattr(self, '_len'):
+            raise ValueError('pickle state is missing val/len')
 
     def __getitem__(self, k):
         if type(k) is slice:

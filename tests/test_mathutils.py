@@ -1,6 +1,8 @@
+import copy
+import math
+import pickle
 from pytest import raises
 from boltons.mathutils import clamp, ceil, floor, Bits
-import math
 
 INF, NAN = float('inf'), float('nan')
 
@@ -115,6 +117,85 @@ def test_bits():
             ).as_int()
         ),
         Bits('101'))
+
+
+def test_bits_immutable():
+    # Assignment to val/len breaks hash/set membership (issue #870).
+    bits = Bits.from_int(0)
+    members = {bits}
+    assert bits in members
+
+    with raises(AttributeError):
+        bits.val = 1
+    with raises(AttributeError):
+        bits.len = 8
+
+    # unchanged and still findable
+    assert bits.val == 0
+    assert bits.len == 1
+    assert bits in members
+    assert next(iter(members)) is bits
+
+
+def test_bits_pickle_compat_old_state():
+    # Pre-rename pickles stored slots as val/len.
+    b = Bits.__new__(Bits)
+    b.__setstate__({'val': 5, 'len': 3})
+    assert b == Bits('101')
+    assert b.val == 5 and b.len == 3
+
+
+class _TaggedBits(Bits):
+    __slots__ = ('label',)
+
+
+def test_bits_pickle_subclass_slots_roundtrip():
+    # Subclass slots must survive pickle roundtrip (#870 review).
+    x = _TaggedBits('00000011')
+    x.label = 'sample'
+    y = pickle.loads(pickle.dumps(x, protocol=5))
+    assert y.val == 3
+    assert y.len == 8
+    assert y.label == 'sample'
+
+
+def test_bits_pickle_subclass_slots_old_state():
+    # Old/pre-rename subclass state must preserve extra slots.
+    b = _TaggedBits.__new__(_TaggedBits)
+    b.__setstate__((None, {'val': 3, 'len': 8, 'label': 'sample'}))
+    assert b.val == 3 and b.len == 8
+    assert b.label == 'sample'
+
+
+class _WeakrefBits(Bits):
+    __slots__ = ('label', '__weakref__')
+
+
+def test_bits_pickle_subclass_weakref_slot():
+    # __weakref__ slot must not break copy/pickle (#936 review).
+    x = _WeakrefBits('00000011')
+    x.label = 'sample'
+    y = copy.copy(x)
+    assert y.val == 3 and y.len == 8 and y.label == 'sample'
+    z = pickle.loads(pickle.dumps(x, protocol=5))
+    assert z.val == 3 and z.len == 8 and z.label == 'sample'
+
+
+class _PrivateBits(Bits):
+    __slots__ = ('__label',)
+
+
+def test_bits_pickle_subclass_mangled_private_slot():
+    # Mangled private slot names must round-trip (#936 review).
+    x = _PrivateBits('00000011')
+    x._PrivateBits__label = 'sample'
+    y = copy.copy(x)
+    assert y.val == 3 and y.len == 8
+    assert y._PrivateBits__label == 'sample'
+    z = pickle.loads(pickle.dumps(x, protocol=5))
+    assert z.val == 3 and z.len == 8
+    assert z._PrivateBits__label == 'sample'
+
 
 
 def test_bits_len_bound():
