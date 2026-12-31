@@ -146,3 +146,43 @@ def test_jsonl_iterator_text_cur_byte_pos(tmp_path):
         assert next(jsonl_iter) == {'1': 1}
         assert jsonl_iter.cur_byte_pos == len('{"1": 1}\n')
         assert list(jsonl_iter) == [{'2': 2}]
+
+
+def test_reverse_wide_lines():
+    from io import BytesIO, TextIOWrapper
+
+    # U+010A includes a newline byte. The emoji spans two UTF-16 units.
+    text = 'first\r\n\u010a\U0001f332\n\nlast'
+    expected = ['last', '', '\u010a\U0001f332', 'first']
+    for encoding in ('utf-16-le', 'utf-16-be', 'utf-16',
+                     'utf-32-le', 'utf-32-be', 'utf-32'):
+        data = text.encode(encoding)
+        assert list(reverse_iter_lines(BytesIO(data), encoding=encoding)) == expected
+        stream = TextIOWrapper(BytesIO(data), encoding=encoding)
+        assert list(reverse_iter_lines(stream, blocksize=3)) == expected
+
+
+def test_reverse_wide_lines_to_cursor():
+    from io import BytesIO
+
+    data = BytesIO('a\nb\nrest'.encode('utf-16-le'))
+    data.seek(8)
+    assert list(reverse_iter_lines(data, blocksize=5, preseek=False,
+                                   encoding='utf-16-le')) == ['', 'b', 'a']
+
+
+def test_reverse_wide_bom_and_line_endings():
+    from io import BytesIO
+
+    class ShortReads(BytesIO):
+        def read(self, size):
+            return super().read(min(size, 2))
+
+    for codec in ('utf-16', 'utf-32'):
+        for order in ('-le', '-be'):
+            for text in ('', '\n', 'a\r', 'a\r\nb\n', 'a\rb'):
+                data = ('\ufeff' + text).encode(codec + order)
+                expected = list(reverse_iter_lines(BytesIO(text.encode()), encoding='utf8'))
+                for size in (1, 5, 16):
+                    lines = reverse_iter_lines(ShortReads(data), size, encoding=codec)
+                    assert list(lines) == expected

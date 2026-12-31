@@ -37,6 +37,7 @@ of working with `JSON Lines`_-formatted files.
 """
 
 
+import codecs
 import io
 import os
 import json
@@ -46,6 +47,58 @@ DEFAULT_BLOCKSIZE = 4096
 
 
 __all__ = ['JSONLIterator', 'reverse_iter_lines']
+
+
+def _reverse_wide_lines(stream, blocksize, encoding):
+    """Split only at aligned code units, decoding complete lines together."""
+    def read_at(offset, size):
+        stream.seek(offset)
+        block = stream.read(size)
+        while len(block) < size:
+            more = stream.read(size - len(block))
+            if not more:
+                raise EOFError('incomplete read while scanning lines')
+            block += more
+        return block
+
+    end = stream.tell()
+    width = 2 if encoding.startswith('utf-16') else 4
+    start = 0
+    if encoding in ('utf-16', 'utf-32'):
+        prefix = read_at(0, min(width, end))
+        for order in ('-le', '-be'):
+            if prefix == '\ufeff'.encode(encoding + order):
+                encoding += order
+                start = width
+                break
+        else:
+            # As with bytes.decode(), use native order for BOM-less input.
+            import sys
+            encoding += '-le' if sys.byteorder == 'little' else '-be'
+
+    lf, cr = (char.encode(encoding) for char in '\n\r')
+    parts = []
+    after_lf = False
+    last = end
+    while end > start:
+        pos = max(start, end - max(blocksize, width))
+        pos -= pos % width
+        block = read_at(pos, end - pos)
+        stop = len(block)
+        for i in reversed(range(0, stop, width)):
+            unit = block[i:i + width]
+            if unit == lf or unit == cr:
+                # Match the byte path's empty final line for LF and CRLF.
+                if unit == lf or (not after_lf and pos + i + width != last):
+                    parts.append(block[i + width:stop])
+                    yield b''.join(reversed(parts)).decode(encoding)
+                    parts.clear()
+                stop = i
+            after_lf = unit == lf
+        parts.append(block[:stop])
+        end = pos
+    if parts:
+        yield b''.join(reversed(parts)).decode(encoding)
 
 
 def reverse_iter_lines(file_obj, blocksize=DEFAULT_BLOCKSIZE, preseek=True, encoding=None):
@@ -93,6 +146,11 @@ def reverse_iter_lines(file_obj, blocksize=DEFAULT_BLOCKSIZE, preseek=True, enco
 
     if preseek:
         file_obj.seek(0, os.SEEK_END)
+    if decode:
+        codec = codecs.lookup(encoding).name
+        if codec.startswith(('utf-16', 'utf-32')):
+            yield from _reverse_wide_lines(file_obj, blocksize, codec)
+            return
     buff = empty
     cur_pos = file_obj.tell()
     while 0 < cur_pos:
