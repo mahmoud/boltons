@@ -703,7 +703,7 @@ class NetstringSocket:
         if size > self.maxsize:
             raise NetstringMessageTooLong(size, self.maxsize)
         data = str(size).encode('ascii') + b':' + payload + b','
-        self.bsock.send(data)
+        self.bsock.send(data, timeout=self.timeout)
 
 
 class NetstringProtocolError(Error):

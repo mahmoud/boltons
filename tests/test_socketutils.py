@@ -449,3 +449,33 @@ def test_netstring_read_ns_timeout_covers_payload():
         with pytest.raises(Timeout):
             ns.read_ns(timeout=0.05)
         assert time.time() - start < 2
+
+
+class _TimeoutRecordingSocket:
+    def __init__(self):
+        self.timeouts = []
+
+    def gettimeout(self):
+        return None
+
+    def settimeout(self, timeout):
+        self.timeouts.append(timeout)
+
+    def send(self, data):
+        return len(data)
+
+
+@pytest.mark.parametrize('timeout', [0.5, 30.0, None])
+def test_netstring_write_ns_uses_configured_timeout(timeout):
+    sock = _TimeoutRecordingSocket()
+    NetstringSocket(sock, timeout=timeout).write_ns(b'hello')
+    assert sock.timeouts[0] == timeout
+
+
+def test_netstring_write_ns_uses_timeout_from_settimeout():
+    sock = _TimeoutRecordingSocket()
+    netstring_sock = NetstringSocket(sock)
+    netstring_sock.settimeout(0.5)
+    netstring_sock.write_ns(b'hello')
+    assert sock.timeouts[0] == 0.5
+
