@@ -32,6 +32,19 @@ class TestSplit:
         assert split(values, maxsplit=0) == [values]
         assert split(iter(values), maxsplit=0) == [values]
 
+    def test_maxsplit_groups_none_separators_like_str_split(self):
+        # a run of separators is not cut short by reaching maxsplit
+        assert split(['a', None, None], maxsplit=1) == [['a']]
+        assert split(['a', None, None, 'b'], maxsplit=1) == [['a'], ['b']]
+        assert split([None, 'a', None, 'b', None, None], maxsplit=2) == [['a'], ['b']]
+
+        # the rest is left unsplit, so its own separators are kept
+        assert split(['a', None, None, 'b', None, 'c', None], maxsplit=1) == [
+            ['a'], ['b', None, 'c', None]]
+
+        # explicit separators are never grouped
+        assert split(['a', None, None], sep=[None], maxsplit=1) == [['a'], [None]]
+
     def test_negative_maxsplit_is_unlimited(self):
         # see #502
         assert split([1, None, 2, None, 3], maxsplit=-1) == [[1], [2], [3]]
