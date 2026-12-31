@@ -341,23 +341,20 @@ def strpdate(string, format):
 
 
 def daterange(start, stop, step=1, inclusive=False):
-    """In the spirit of :func:`range` and :func:`xrange`, the `daterange`
-    generator that yields a sequence of :class:`~datetime.date`
-    objects, starting at *start*, incrementing by *step*, until *stop*
-    is reached.
+    """Yield dates or datetimes from *start* toward *stop* in increments
+    of *step*. A :class:`~datetime.datetime` start yields datetimes and
+    allows steps shorter than a day.
 
     When *inclusive* is True, the final date may be *stop*, **if**
-    *step* falls evenly on it. By default, *step* is one day. See
-    details below for many more details.
+    *step* falls evenly on it. By default, *step* is one day.
 
     Args:
-        start (datetime.date): The starting date The first value in
-            the sequence.
-        stop (datetime.date): The stopping date. By default not
-            included in return. Can be `None` to yield an infinite
-            sequence.
-        step (int): The value to increment *start* by to reach
-            *stop*. Can be an :class:`int` number of days, a
+        start (datetime.date or datetime.datetime): The first value.
+        stop (datetime.date or datetime.datetime or None): The endpoint,
+            excluded by default. Use two dates, two naive datetimes, or
+            two aware datetimes. Use ``None`` for an infinite sequence.
+        step (int or datetime.timedelta or tuple): The increment between
+            values. Can be an :class:`int` number of days, a
             :class:`datetime.timedelta`, or a :class:`tuple` of integers,
             `(year, month, day)`. Positive and negative *step* values
             are supported. A step that does not advance (e.g. ``0`` or a
@@ -390,6 +387,15 @@ def daterange(start, stop, step=1, inclusive=False):
     datetime.date(2017, 6, 1)
     datetime.date(2017, 7, 1)
     datetime.date(2017, 8, 1)
+
+    To cross midnight in half-hour steps, use datetime endpoints:
+
+    >>> start = datetime(2024, 1, 31, 23, 30)
+    >>> stop = datetime(2024, 2, 1, 0, 30)
+    >>> list(daterange(start, stop, timedelta(minutes=30), inclusive=True))
+    [datetime.datetime(2024, 1, 31, 23, 30),
+     datetime.datetime(2024, 2, 1, 0, 0),
+     datetime.datetime(2024, 2, 1, 0, 30)]
 
     *Be careful when using stop=None, as this will yield an infinite
     sequence of dates.*
