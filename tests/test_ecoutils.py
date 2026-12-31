@@ -2,6 +2,8 @@ import os
 import socket
 import sys
 
+import pytest
+
 from boltons import ecoutils
 
 
@@ -52,3 +54,17 @@ def test_scrub_does_not_read_the_cwd(monkeypatch):
     assert calls == []
 
     assert prof['cwd'] == '-'
+
+
+@pytest.mark.skipif(sys.platform == 'win32',
+                    reason='Windows umask has no group/other bits')
+@pytest.mark.parametrize('mask', [0o000, 0o022, 0o077])
+def test_profile_reports_current_umask(mask):
+    original = os.umask(mask)
+    try:
+        profile = ecoutils.get_profile(scrub=True)
+        assert profile['umask'] == format(mask, '03o')
+        # reading the umask must not change it
+        assert os.umask(mask) == mask
+    finally:
+        os.umask(original)
