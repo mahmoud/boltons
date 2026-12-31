@@ -790,3 +790,50 @@ def test_untyped_sorted_orders_real_numbers_across_unorderable_values():
     for values in permutations([Decimal("2"), b"x", 1]):
         assert untyped_sorted(values) == [1, Decimal("2"), b"x"]
         assert untyped_sorted(values, reverse=True) == [b"x", Decimal("2"), 1]
+
+
+def test_untyped_sorted_orders_int_comparable_values_across_unorderable_values():
+    # A type that compares with int but is not numbers.Real used to
+    # reverse against 1 once the real-number fallback was introduced.
+    from functools import total_ordering
+    from itertools import permutations
+    from numbers import Real
+    from boltons.iterutils import untyped_sorted
+
+    @total_ordering
+    class ZInt:
+        def __init__(self, value):
+            self.value = value
+
+        def __eq__(self, other):
+            if isinstance(other, ZInt):
+                return self.value == other.value
+            if type(other) is int:
+                return self.value == other
+            return NotImplemented
+
+        def __lt__(self, other):
+            if isinstance(other, ZInt):
+                return self.value < other.value
+            if type(other) is int:
+                return self.value < other
+            return NotImplemented
+
+        def __repr__(self):
+            return 'ZInt(%r)' % (self.value,)
+
+    zero = ZInt(0)
+    assert not isinstance(zero, Real)
+    assert zero < 1
+    assert not (1 < zero)
+
+    for values in permutations([1, None, zero]):
+        ordered = untyped_sorted(values)
+        reversed_ordered = untyped_sorted(values, reverse=True)
+        zero_at = ordered.index(zero)
+        one_at = next(i for i, value in enumerate(ordered) if type(value) is int)
+        rev_zero_at = reversed_ordered.index(zero)
+        rev_one_at = next(i for i, value in enumerate(reversed_ordered)
+                          if type(value) is int)
+        assert zero_at < one_at
+        assert rev_one_at < rev_zero_at
