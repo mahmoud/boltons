@@ -156,6 +156,15 @@ def test_daterange_datetime_hourly():
                      datetime(2020, 1, 1, 6), datetime(2020, 1, 1, 9)]
 
 
+def test_daterange_aware_datetimes_backwards():
+    tz = timezone(timedelta(hours=5, minutes=30))
+    start = datetime(2024, 2, 1, 0, 15, tzinfo=tz)
+    stop = datetime(2024, 1, 31, 23, 15, tzinfo=tz)
+    values = list(daterange(start, stop, timedelta(minutes=-30)))
+    assert values == [start, datetime(2024, 1, 31, 23, 45, tzinfo=tz)]
+    assert all(value.tzinfo is tz for value in values)
+
+
 def test_relative_time_defaults_to_matching_timezone():
     from datetime import datetime, timedelta, timezone
     from boltons.timeutils import decimal_relative_time, relative_time
