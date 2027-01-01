@@ -98,7 +98,8 @@ class LRI(dict):
 
     *on_miss* is a callable that accepts the missing key (as opposed
     to :class:`collections.defaultdict`'s "default_factory", which
-    accepts no arguments.) Also note that, like the :class:`LRI`,
+    accepts no arguments.) See :class:`LRU` for how to handle missing
+    values without caching them. Like the :class:`LRU`,
     the ``LRI`` is instrumented with statistics tracking.
 
     >>> cap_cache = LRI(max_size=2)
@@ -347,6 +348,27 @@ class LRU(LRI):
     >>> cap_cache['c'] = 'C'
     >>> print(cap_cache.get('a'))
     None
+
+    Both ``LRU`` and ``LRI`` cache every value returned by *on_miss*,
+    including ``None``. To leave a missing key uncached, have the
+    callback raise :exc:`KeyError` for that key. Indexing propagates
+    the exception, while ``get()`` returns its default. The next lookup
+    will try the callback again.
+
+    For example, use a mapping's lookup method to distinguish missing
+    records from valid values such as zero:
+
+    >>> stock = {'apples': 0}
+    >>> cache = LRU(max_size=1, on_miss=stock.__getitem__)
+    >>> cache['apples']
+    0
+    >>> cache.get('pears', 'unknown')
+    'unknown'
+    >>> 'apples' in cache and 'pears' not in cache
+    True
+    >>> stock['pears'] = 3
+    >>> cache['pears']
+    3
 
     This cache is also instrumented with statistics
     collection. ``hit_count``, ``miss_count``, and ``soft_miss_count``

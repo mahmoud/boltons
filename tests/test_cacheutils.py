@@ -16,6 +16,23 @@ class CountingCallable:
         return self.call_count
 
 
+@pytest.mark.parametrize('cache_type', [LRI, LRU])
+def test_on_miss_keyerror_preserves_entries_and_retries(cache_type):
+    source = {'known': 0}
+    cache = cache_type(max_size=1, on_miss=source.__getitem__)
+    assert cache['known'] == 0
+    assert cache.get('missing', 'fallback') == 'fallback'
+    with pytest.raises(KeyError):
+        cache['missing']
+    assert 'known' in cache and 'missing' not in cache
+
+    source['missing'] = None
+    assert cache.get('missing', 'fallback') is None
+    assert 'missing' in cache and 'known' not in cache
+    source['missing'] = 1
+    assert cache['missing'] is None
+
+
 def test_lru_add():
     cache = LRU(max_size=3)
     for i in range(4):
