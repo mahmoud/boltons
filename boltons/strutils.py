@@ -227,6 +227,11 @@ def singularize(word):
         singular = word[:-3] + 'y'
     elif word.endswith('es') and word[-3] == 's':
         singular = word[:-2]
+    elif word.endswith(('xes', 'ches', 'shes', 'zzes')):
+        # Sibilant plurals take '-es' (box/boxes, church/churches,
+        # dish/dishes, buzz/buzzes), so strip both letters. A plain
+        # '-zes' is left alone: bronze/bronzes and friends only add 's'.
+        singular = word[:-2]
     elif word.endswith('ss'):
         # Words ending in a double 's' (glass, boss, kiss) are already
         # singular; their plurals end in 'sses' and are handled above. Do

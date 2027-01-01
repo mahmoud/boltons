@@ -332,6 +332,28 @@ def test_singularize_double_s():
     assert singularize(singularize('Glasses')) == 'Glass'
 
 
+def test_singularize_sibilant_es():
+    singularize = strutils.singularize
+    # Plurals of sibilant endings take '-es', singularize must strip both
+    # letters instead of leaving a trailing 'e' ('boxe', 'churche', ...).
+    assert singularize('boxes') == 'box'
+    assert singularize('foxes') == 'fox'
+    assert singularize('dishes') == 'dish'
+    assert singularize('churches') == 'church'
+    assert singularize('matches') == 'match'
+    assert singularize('buzzes') == 'buzz'
+    # Case pattern is preserved, like the rest of singularize().
+    assert singularize('Boxes') == 'Box'
+    assert singularize('CHURCHES') == 'CHURCH'
+    # Words that only add 's' after a silent 'e' keep that 'e'.
+    assert singularize('bronzes') == 'bronze'
+    assert singularize('shoes') == 'shoe'
+    assert singularize('chances') == 'chance'
+    # Round-trip with pluralize() for the regular sibilant class.
+    for word in ('box', 'dish', 'church', 'buzz'):
+        assert singularize(strutils.pluralize(word)) == word
+
+
 def test_pluralize_x():
     pluralize = strutils.pluralize
     # Words ending in 'x' take an '-es' plural, like the 's'/'ch'/'sh' cases
