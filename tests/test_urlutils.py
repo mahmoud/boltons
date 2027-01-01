@@ -527,6 +527,14 @@ def test_find_all_links():
         assert link_tokens[-1].endswith(suffix)
 
 
+def test_find_all_links_long_hyphenated_word():
+    # took quadratic time: every hyphen was tried as the start of a scheme
+    text = 'a-' * 100000
+    assert find_all_links(text, with_text=True) == [text]
+    assert find_all_links('--a-b://x.com c-www.y.com', with_text=True) == [
+        '--', URL('a-b://x.com'), ' c-', URL('https://www.y.com')]
+
+
 def test_find_all_links_rejected_without_text():
     text = 'http://example.com and https://example.org'
     links = find_all_links(text, schemes=['https'], with_text=False)

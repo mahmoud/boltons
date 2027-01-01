@@ -130,7 +130,8 @@ def to_unicode(obj):
 # regex from gruber via tornado
 # doesn't support ipv6
 # doesn't support mailto (netloc-less schemes)
-_FIND_ALL_URL_RE = re.compile(r"""\b((?:([\w-]+):(/{1,3})|www[.])(?:(?:(?:[^\s&()<>]|&amp;|&quot;)*(?:[^!"#$%'()*+,.:;<=>?@\[\]^`{|}~\s]))|(?:\((?:[^\s&()]|&amp;|&quot;)*\)))+)""")
+# schemes only start at the beginning of a hyphenated word, to keep long ones linear
+_FIND_ALL_URL_RE = re.compile(r"""(?:(?<![\w-])-*|(?=www[.]))\b((?:([\w-]+):(/{1,3})|www[.])(?:(?:(?:[^\s&()<>]|&amp;|&quot;)*(?:[^!"#$%'()*+,.:;<=>?@\[\]^`{|}~\s]))|(?:\((?:[^\s&()]|&amp;|&quot;)*\)))+)""")
 
 
 def find_all_links(text, with_text=False, default_scheme='https', schemes=()):
@@ -183,7 +184,7 @@ def find_all_links(text, with_text=False, default_scheme='https', schemes=()):
             _add(text[prev_end:start])
         prev_end = end
         try:
-            cur_url_text = match.group(0)
+            cur_url_text = match.group(1)
             cur_url = URL(cur_url_text)
             if not cur_url.scheme:
                 if default_scheme:
