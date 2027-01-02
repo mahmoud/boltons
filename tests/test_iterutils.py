@@ -45,6 +45,24 @@ class TestSplit:
         # explicit separators are never grouped
         assert split(['a', None, None], sep=[None], maxsplit=1) == [['a'], [None]]
 
+    def test_maxsplit_does_not_compare_unsplit_values(self):
+        # comparing a NumPy array with None gives an array, not a bool
+        class NoBool:
+            def __bool__(self):
+                raise ValueError('ambiguous truth value')
+
+        class ArrayLike:
+            def __eq__(self, other):
+                return NoBool()
+
+        arr = ArrayLike()
+        for seps in ([None], [None, None], [None] * 4):
+            groups = split(iter(['a'] + seps + [arr, None, 'end']), maxsplit=1)
+            assert groups[0] == ['a']
+            assert len(groups) == 2
+            assert groups[1][0] is arr
+            assert groups[1][1:] == [None, 'end']
+
     def test_negative_maxsplit_is_unlimited(self):
         # see #502
         assert split([1, None, 2, None, 3], maxsplit=-1) == [[1], [2], [3]]
