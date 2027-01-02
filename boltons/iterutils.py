@@ -175,6 +175,10 @@ def split_iter(src, sep=None, maxsplit=None):
     split_count = 0
     for s in src:
         if maxsplit is not None and split_count >= maxsplit:
+            # out of splits, but when sep is None the separators right
+            # after the last split still belong to it, as in str.split()
+            if sep is None and not cur_group and s is None:
+                continue
             def sep_func(x): return False
         if sep_func(s):
             if sep is None and not cur_group:
